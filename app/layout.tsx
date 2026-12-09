@@ -7,6 +7,13 @@ import ToastContainer from "@/components/Toast";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import SessionExpiredModal from "@/components/SessionExpiredModal";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  BASE_URL,
+  CORE_KEYWORDS,
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+} from "@/lib/seo";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -23,9 +30,54 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FlowFrame | Distributed Systems Simulator",
+  metadataBase: new URL(BASE_URL),
+  title: {
+    default: `${SITE_NAME} — Interactive System Design & Distributed Systems Simulator`,
+    template: "%s",
+  },
   description:
-    "Design architectures and simulate distributed request flow frame-by-frame.",
+    "Interactive system design simulator and architecture visualizer. Design backend systems, simulate load balancers, Redis cache-aside, API gateways, message queues, and pub/sub request flows frame-by-frame.",
+  keywords: CORE_KEYWORDS,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  alternates: {
+    canonical: BASE_URL,
+  },
+  openGraph: {
+    type: "website",
+    url: BASE_URL,
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — Interactive System Design & Distributed Systems Simulator`,
+    description:
+      "Design backend architectures on a visual canvas or Architecture DSL and simulate distributed request flows frame-by-frame.",
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: "FlowFrame Interactive System Design Simulator",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} — Interactive System Design & Distributed Systems Simulator`,
+    description:
+      "Design backend architectures and simulate load balancers, Redis caches, API gateways, and message queues frame-by-frame.",
+    images: [DEFAULT_OG_IMAGE],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -98,6 +150,34 @@ export default function RootLayout({
           <SessionExpiredModal />
         </TooltipProvider>
         <Analytics />
+        <JsonLd
+          data={[
+            {
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: SITE_NAME,
+              url: BASE_URL,
+              description:
+                "Interactive system design simulator and distributed systems learning platform.",
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              name: SITE_NAME,
+              applicationCategory: "DeveloperApplication",
+              operatingSystem: "Web",
+              url: BASE_URL,
+              image: `${BASE_URL}${DEFAULT_OG_IMAGE}`,
+              description:
+                "Design distributed architectures visually or with DSL and simulate load balancers, Redis cache-aside, API gateways, message queues, and pub/sub flows frame-by-frame.",
+              offers: {
+                "@type": "Offer",
+                price: "0",
+                priceCurrency: "USD",
+              },
+            },
+          ]}
+        />
       </body>
 
       <GoogleAnalytics gaId="G-DZ9W53N39V" />

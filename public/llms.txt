@@ -1,23 +1,30 @@
 # FlowFrame
 
-Interactive distributed system simulator. Design custom architectures, define individual node behaviors, and visualize distributed request flow frame-by-frame in real-time.
+Interactive system design simulator and distributed architecture visualizer. Design custom backend architectures, define node behaviors via canvas or Architecture DSL (.flow), and simulate distributed request flows frame-by-frame in real time.
 
 ## Core Features
-- **Interactive Sandbox Workspace**: Create custom architectures using drag-and-drop or click palette nodes. Supports clients, servers, load balancers, Redis caches, Postgres databases, and API gateways.
-- **Visual Frame-by-Frame Animations**: Real-time canvas simulation showing request/response pathing, parallel routing, network hops, and error states.
-- **Node Inspector**: Configure properties (e.g. databases, cache limits, gateway rules) and inspect component state (like Redis key-values or Postgres SQL rows) for each frame.
-- **Step-by-Step Learning Guides**: Dynamic walkthroughs explaining distributed system behaviors: load balancers (round-robin + health checks), cache-aside workflows (hits vs misses), API gateways (routing + headers), and valet key direct storage uploads.
+- **Interactive System Design Sandbox**: Build custom architectures using drag-and-drop nodes or the Monaco DSL editor. Supports clients, web servers, load balancers, Redis caches, PostgreSQL databases, API gateways, cloud storage, message queues, and pub/sub brokers.
+- **Visual Frame-by-Frame Simulation**: Real-time canvas simulation showing request/response hops, parallel fan-out, cache hits/misses, failover routing, and error states.
+- **Node & State Inspector**: Configure node properties (routing algorithms, cache TTLs, rate limits, gateway paths) and inspect component state (Redis keys, PostgreSQL rows) on every frame.
+- **Interactive Learning & Glossary**: Guided walkthroughs and a 43+ term system design glossary covering HTTP, load balancing, caching, databases, security, and distributed patterns.
 
 ## Sitemap
 - Homepage: /
-- Sandbox Workspace: /workspace
+- System Design Sandbox Workspace: /workspace
+- Documentation & Architecture DSL Reference: /docs
 - Scenario Catalog Library: /scenarios
-  - Load Balancer: /scenarios/simple-load-balancer
-  - Redis + Postgres Caching: /scenarios/simple-cache
-  - API Gateway Routing: /scenarios/simple-api-gateway
-  - Valet Key Direct Upload: /scenarios/simple-valet-key
-- Learning Walkthroughs: /learn
+  - Load Balancer (Round-Robin): /scenarios/simple-load-balancer
+  - Cache-Aside (Redis + PostgreSQL): /scenarios/simple-cache
+  - API Gateway Routing & Caching: /scenarios/simple-api-gateway
+  - Valet Key Direct Storage Upload: /scenarios/simple-valet-key
+  - Event-Driven Pub/Sub Fan-Out: /scenarios/event-driven
+  - Message Queue & Worker Pipeline: /scenarios/simple-message-queue
+- Guided Learning Academy: /learn
+  - How Web Servers & HTTP Work: /learn/server
   - Load Balancers: /learn/load-balancers
-  - Cache-Aside Caching: /learn/cache-aside
+  - Cache-Aside Pattern: /learn/cache-aside
   - API Gateways: /learn/api-gateways
   - Valet Key Pattern: /learn/valet-key
+  - Message Queues: /learn/message-queues
+  - Pub/Sub Messaging: /learn/pub-sub
+  - System Design Glossary: /learn/glossary
