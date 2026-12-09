@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import SiteHeader from "@/components/SiteHeader";
 import { useThemeStore } from "@/store/useThemeStore";
 import { FiAlertTriangle, FiGlobe } from "react-icons/fi";
-import { TERMS } from "../page";
+import { GLOSSARY_TERMS as TERMS } from "@/learn/glossaryTerms";
 
 interface Section {
   title: string;

@@ -1130,10 +1130,10 @@ export default function LandingPage() {
           className="fade-up max-w-2xl text-center text-base sm:text-lg text-[color:var(--muted)] leading-relaxed mb-8"
           style={{ animationDelay: ".08s" }}
         >
-          FlowFrame is an interactive visual simulator and learning environment
-          for distributed architectures. Design systems on a canvas, configure
-          components, run real requests, and watch execution unfold — frame by
-          frame.
+          FlowFrame is an interactive system design simulator and backend
+          architecture visualizer. Design systems on a canvas or DSL, simulate
+          load balancers, Redis caches, API gateways, and message queues —
+          frame by frame.
         </p>
 
         {/* CTAs */}
