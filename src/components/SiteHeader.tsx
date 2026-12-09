@@ -29,8 +29,6 @@ import {
   ExternalLink,
   Box,
 } from "lucide-react";
-import { FiGithub } from "react-icons/fi";
-import GitHubStarButton from "@/components/GitHubStarButton";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "cn";
 
@@ -196,9 +194,6 @@ export default function SiteHeader({
 
         {/* Right Actions */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* GitHub Star Counter Button */}
-          <GitHubStarButton />
-
           {/* Canvas CTA */}
           {!hideSandboxLink && (
             <Button variant="default" size="sm" asChild className="h-8 px-3 text-xs font-semibold shadow-xs">
@@ -481,9 +476,6 @@ export default function SiteHeader({
                     </button>
                   </div>
                 </div>
-
-                {/* GitHub link with live stars */}
-                <GitHubStarButton variant="drawer" />
 
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono pt-1">
                   <span>FlowFrame</span>

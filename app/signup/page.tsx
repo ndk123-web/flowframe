@@ -288,7 +288,7 @@ export default function SignUpPage() {
       </main>
 
       <footer className="py-6 text-center text-xs text-[color:var(--muted)] border-t border-[var(--border)]">
-        FlowFrame Architecture Simulator &copy; {new Date().getFullYear()} · Licensed under PolyForm Noncommercial 1.0.0
+        FlowFrame Architecture Simulator &copy; {new Date().getFullYear()} · All rights reserved.
       </footer>
     </div>
   );
