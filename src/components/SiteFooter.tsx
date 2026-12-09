@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FiGithub, FiYoutube, FiLinkedin, FiMail, FiCheckCircle } from "react-icons/fi";
+import { FiYoutube, FiLinkedin, FiMail, FiCheckCircle } from "react-icons/fi";
 import { APP_VERSION } from "@/config/version";
 
 export default function SiteFooter() {
@@ -77,15 +77,6 @@ export default function SiteFooter() {
             </p>
             <div className="flex flex-col gap-2 text-xs text-[color:var(--muted)]">
               <a
-                href="https://github.com/ndk123-web/flowframe"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[color:var(--foreground)] transition-colors flex items-center gap-1.5"
-              >
-                <FiGithub className="w-3.5 h-3.5" />
-                <span>GitHub</span>
-              </a>
-              <a
                 href="https://www.youtube.com/watch?v=XQxFZg6RcTI"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -118,14 +109,7 @@ export default function SiteFooter() {
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[color:var(--muted)]">
           <p>© {new Date().getFullYear()} FlowFrame. Built for distributed systems engineering.</p>
           <div className="flex items-center gap-4 text-[11px]">
-            <a
-              href="https://polyformproject.org/licenses/noncommercial/1.0.0/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[color:var(--foreground)] transition-colors font-mono"
-            >
-              PolyForm Noncommercial 1.0.0
-            </a>
+            <span>All rights reserved.</span>
             <span className="text-[color:var(--border)]">•</span>
             <span>Created by <strong className="text-[color:var(--foreground)] font-medium">Navnath</strong></span>
           </div>

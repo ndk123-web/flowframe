@@ -10,7 +10,6 @@ import { useThemeStore } from "@/store/useThemeStore";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import DashboardSettingsDialog from "@/components/DashboardSettingsDialog";
-import GitHubStarButton from "@/components/GitHubStarButton";
 import { APP_VERSION } from "@/config/version";
 import {
   FiGrid,
@@ -1160,7 +1159,6 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <GitHubStarButton className="hidden sm:inline-flex" />
             <Button variant="outline" size="sm" asChild className="gap-1.5 h-8 text-xs font-medium">
               <Link href="/workspace">
                 <FiBox className="size-3.5 text-primary" />
