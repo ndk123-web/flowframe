@@ -16,7 +16,7 @@ export interface PlanLimits {
   maxNodesPerDiagram: number;
   /** Client-side simulation runs allowed per day. */
   dailySimulations: number;
-  /** Monthly Relay AI prompts, or `null` for basic (unspecified) access. */
+  /** Monthly Relay AI prompts included with the plan. */
   monthlyAiPrompts: number | null;
   /** Whether exported videos carry the FlowFrame watermark. */
   watermark: boolean;
@@ -26,17 +26,17 @@ export interface PlanLimits {
 
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
   free: {
-    maxWorkspaces: 5,
-    maxDiagramsPerWorkspace: 5,
+    maxWorkspaces: 2,
+    maxDiagramsPerWorkspace: 2,
     maxNodesPerDiagram: 25,
     dailySimulations: 30,
-    monthlyAiPrompts: null,
+    monthlyAiPrompts: 3,
     watermark: true,
     exportResolution: "720p",
   },
   pro: {
-    maxWorkspaces: 50,
-    maxDiagramsPerWorkspace: 50,
+    maxWorkspaces: 60,
+    maxDiagramsPerWorkspace: 100,
     maxNodesPerDiagram: 150,
     dailySimulations: 300,
     monthlyAiPrompts: 60,

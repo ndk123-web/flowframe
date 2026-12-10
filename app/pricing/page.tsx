@@ -1,13 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import UpgradeModal from "@/components/UpgradeModal";
 import { useThemeStore } from "@/store/useThemeStore";
 import { PLAN_LIMITS } from "@/lib/plans";
-import { FREE_PRICING, PRO_PRICING } from "@/lib/site";
+import {
+  detectBillingCurrency,
+  FREE_PRICING,
+  PRO_PRICING,
+  type DetectedCurrency,
+} from "@/lib/site";
 import { FiCheck, FiZap } from "react-icons/fi";
 
 const FREE = PLAN_LIMITS.free;
@@ -19,7 +24,7 @@ const FREE_FEATURES = [
   `${FREE.maxNodesPerDiagram} nodes per diagram`,
   `${FREE.dailySimulations} simulations per day`,
   "720p watermarked video export",
-  "Basic Relay AI access",
+  `${FREE.monthlyAiPrompts ?? 3} Relay AI prompts per month`,
   "All interactive scenarios & learn tracks",
 ];
 
@@ -51,6 +56,16 @@ const FAQS = [
 export default function PricingPage() {
   const { theme, toggleTheme } = useThemeStore();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [currency, setCurrency] = useState<DetectedCurrency>("USD");
+
+  useEffect(() => {
+    setCurrency(detectBillingCurrency());
+  }, []);
+
+  const freePriceLabel =
+    currency === "INR" ? `₹${FREE_PRICING.inr}` : `$${FREE_PRICING.usd}`;
+  const proPriceLabel =
+    currency === "INR" ? `₹${PRO_PRICING.inr}` : `$${PRO_PRICING.usd}`;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[color:var(--foreground)] transition-colors duration-200">
@@ -81,11 +96,11 @@ export default function PricingPage() {
               </span>
             </div>
             <div className="mt-4 flex items-end gap-1.5">
-              <span className="text-4xl font-bold tracking-tight">₹{FREE_PRICING.inr}</span>
+              <span className="text-4xl font-bold tracking-tight">{freePriceLabel}</span>
               <span className="pb-1 text-xs text-[color:var(--muted)]">/ month</span>
             </div>
             <p className="mt-1 text-xs text-[color:var(--muted)]">
-              Also ${FREE_PRICING.usd} internationally. No credit card required.
+              No credit card required.
             </p>
 
             <ul className="mt-6 space-y-2.5 text-sm">
@@ -119,11 +134,11 @@ export default function PricingPage() {
               </span>
             </div>
             <div className="mt-4 flex items-end gap-1.5">
-              <span className="text-4xl font-bold tracking-tight">₹{PRO_PRICING.inr}</span>
+              <span className="text-4xl font-bold tracking-tight">{proPriceLabel}</span>
               <span className="pb-1 text-xs text-[color:var(--muted)]">/ month</span>
             </div>
             <p className="mt-1 text-xs text-[color:var(--muted)]">
-              Also ${PRO_PRICING.usd} internationally. Prices exclude taxes.
+              Billed monthly in {currency}. Prices exclude applicable taxes.
             </p>
 
             <ul className="mt-6 space-y-2.5 text-sm">

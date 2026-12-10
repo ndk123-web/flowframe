@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useToastStore } from "@/store/useToastStore";
 import { useThemeStore } from "@/store/useThemeStore";
+import { getPlanLimits } from "@/lib/plans";
 import UpgradeModal from "@/components/UpgradeModal";
 import UserDropdown from "@/components/UserDropdown";
 import {
@@ -89,6 +90,7 @@ export default function WorkspaceDetailPage() {
 
   const { user, token, isAuthenticated, _hasHydrated } = useAuthStore();
   const showToast = useToastStore((s) => s.showToast);
+  const diagramLimit = getPlanLimits(user).maxDiagramsPerWorkspace;
 
   const filteredDiagrams = useMemo(() => {
     const q = searchQuery.toLowerCase();
@@ -139,8 +141,8 @@ export default function WorkspaceDetailPage() {
       return;
     }
 
-    if (diagrams.length >= 5) {
-      showToast("Free plan limit reached (5/5 diagrams per workspace).", "error");
+    if (diagrams.length >= diagramLimit) {
+      showToast(`Plan limit reached (${diagrams.length}/${diagramLimit} diagrams per workspace).`, "error");
       setUpgradeOpen(true);
       return;
     }
@@ -440,30 +442,30 @@ export default function WorkspaceDetailPage() {
           <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 justify-between sm:justify-end">
             <span
               className={`text-[10px] font-mono font-bold px-2.5 py-1.5 rounded-lg border ${
-                diagrams.length >= 5
+                diagrams.length >= diagramLimit
                   ? "border-amber-500/30 bg-amber-500/10 text-amber-500"
                   : "border-[var(--border)] bg-[var(--surface)] text-[color:var(--muted)]"
               }`}
             >
-              {diagrams.length} / 5 Diagrams {diagrams.length >= 5 ? "(Limit Reached)" : `(${5 - diagrams.length} left)`}
+              {diagrams.length} / {diagramLimit} Diagrams {diagrams.length >= diagramLimit ? "(Limit Reached)" : `(${diagramLimit - diagrams.length} left)`}
             </span>
             <button
               type="button"
               onClick={() => {
-                if (diagrams.length >= 5) {
+                if (diagrams.length >= diagramLimit) {
                   setUpgradeOpen(true);
                   return;
                 }
                 setCreateDiagramOpen(true);
               }}
               className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold shadow-sm transition ${
-                diagrams.length >= 5
+                diagrams.length >= diagramLimit
                   ? "border border-amber-500/40 bg-amber-500/10 text-amber-500 cursor-pointer hover:bg-amber-500/15"
                   : "btn-primary text-white cursor-pointer"
               }`}
             >
               <PlusIcon className="w-3.5 h-3.5" />
-              <span>{diagrams.length >= 5 ? "Diagrams Full (5/5)" : "New Diagram"}</span>
+              <span>{diagrams.length >= diagramLimit ? `Diagrams Full (${diagrams.length}/${diagramLimit})` : "New Diagram"}</span>
             </button>
           </div>
         </section>
@@ -473,8 +475,8 @@ export default function WorkspaceDetailPage() {
           {[
             {
               label: "Diagrams Limit",
-              value: `${diagrams.length} / 5`,
-              sub: diagrams.length >= 5 ? "Limit reached (5/5)" : `${5 - diagrams.length} slots available`,
+              value: `${diagrams.length} / ${diagramLimit}`,
+              sub: diagrams.length >= diagramLimit ? `Limit reached (${diagrams.length}/${diagramLimit})` : `${diagramLimit - diagrams.length} slots available`,
               icon: <DiagramIcon className="w-4 h-4 text-[color:var(--accent)]" />,
             },
             {
@@ -664,21 +666,21 @@ export default function WorkspaceDetailPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (diagrams.length >= 5) {
+                    if (diagrams.length >= diagramLimit) {
                       setUpgradeOpen(true);
                       return;
                     }
                     setCreateDiagramOpen(true);
                   }}
                   className={`group relative overflow-hidden rounded-xl border-2 border-dashed p-5 transition-all duration-200 flex flex-col items-center justify-center gap-2.5 min-h-[190px] ${
-                    diagrams.length >= 5
+                    diagrams.length >= diagramLimit
                       ? "border-amber-500/30 bg-amber-500/5 cursor-not-allowed hover:border-amber-500/40"
                       : "border-[var(--border-strong)] hover:border-[var(--accent)]/60 bg-[var(--surface)]/40 hover:bg-[var(--surface)] cursor-pointer"
                   }`}
                 >
                   <div
                     className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-transform ${
-                      diagrams.length >= 5
+                      diagrams.length >= diagramLimit
                         ? "bg-amber-500/10 border-amber-500/20 text-amber-500"
                         : "bg-[var(--accent)]/10 border-[var(--accent)]/20 text-[color:var(--accent)] group-hover:scale-110"
                     }`}
@@ -687,12 +689,12 @@ export default function WorkspaceDetailPage() {
                   </div>
                   <div className="text-center">
                     <p className="text-xs font-semibold text-[color:var(--foreground)] group-hover:text-[color:var(--accent)] transition-colors">
-                      {diagrams.length >= 5 ? "Diagrams Limit Reached" : "New Diagram"}
+                      {diagrams.length >= diagramLimit ? "Diagrams Limit Reached" : "New Diagram"}
                     </p>
                     <p className="text-[10px] text-[color:var(--muted)] mt-0.5 font-mono">
-                      {diagrams.length >= 5
-                        ? "5 of 5 diagrams used"
-                        : `Create flow (${5 - diagrams.length} slots left)`}
+                      {diagrams.length >= diagramLimit
+                        ? `${diagramLimit} of ${diagramLimit} diagrams used`
+                        : `Create flow (${diagramLimit - diagrams.length} slots left)`}
                     </p>
                   </div>
                 </button>
@@ -783,27 +785,27 @@ export default function WorkspaceDetailPage() {
                 <h2 className="text-lg font-bold tracking-tight text-[color:var(--foreground)]">Create New Diagram</h2>
                 <span
                   className={`text-[10px] font-mono px-2 py-0.5 rounded-md border font-semibold ${
-                    diagrams.length >= 5
+                    diagrams.length >= diagramLimit
                       ? "bg-amber-500/10 text-amber-500 border-amber-500/30"
                       : "bg-[var(--accent)]/10 text-[color:var(--accent)] border-[var(--accent)]/20"
                   }`}
                 >
-                  {diagrams.length} / 5 Diagrams Used
+                  {diagrams.length} / {diagramLimit} Diagrams Used
                 </span>
               </div>
               <p className="text-xs text-[color:var(--muted)]">
-                Add an architecture diagram to <span className="font-semibold text-[color:var(--foreground)]">{workspace.name}</span> (5 diagrams allowed per workspace).
+                Add an architecture diagram to <span className="font-semibold text-[color:var(--foreground)]">{workspace.name}</span> ({diagramLimit} diagrams allowed per workspace).
               </p>
             </div>
 
-            {diagrams.length >= 5 && (
+            {diagrams.length >= diagramLimit && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-400 space-y-1">
                 <div className="font-semibold flex items-center gap-1.5">
                   <FiAlertTriangle className="size-4 text-amber-400" />
-                  <span>Workspace Diagram Limit Reached (5/5)</span>
+                  <span>Workspace Diagram Limit Reached ({diagrams.length}/{diagramLimit})</span>
                 </div>
                 <p className="text-[11px] text-amber-300/80 leading-relaxed">
-                  You have created all 5 allowed diagrams for this workspace. Delete an existing diagram to create a new one.
+                  You have created all {diagramLimit} allowed diagrams for this workspace. Delete an existing diagram to create a new one.
                 </p>
               </div>
             )}
@@ -815,7 +817,7 @@ export default function WorkspaceDetailPage() {
                 </label>
                 <input
                   type="text"
-                  disabled={diagrams.length >= 5}
+                  disabled={diagrams.length >= diagramLimit}
                   value={newDiagramName}
                   onChange={(e) => setNewDiagramName(e.target.value)}
                   placeholder="e.g. Auth & Session Flow"
@@ -828,7 +830,7 @@ export default function WorkspaceDetailPage() {
                   Description
                 </label>
                 <textarea
-                  disabled={diagrams.length >= 5}
+                  disabled={diagrams.length >= diagramLimit}
                   value={newDiagramDesc}
                   onChange={(e) => setNewDiagramDesc(e.target.value)}
                   placeholder="Brief description of the topology flow..."
@@ -853,10 +855,10 @@ export default function WorkspaceDetailPage() {
               <button
                 type="button"
                 onClick={handleCreateDiagram}
-                disabled={diagrams.length >= 5}
+                disabled={diagrams.length >= diagramLimit}
                 className="btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {diagrams.length >= 5 ? "Limit Reached (5/5)" : "Create Diagram"}
+                {diagrams.length >= diagramLimit ? `Limit Reached (${diagrams.length}/${diagramLimit})` : "Create Diagram"}
               </button>
             </div>
           </div>
@@ -1069,7 +1071,7 @@ export default function WorkspaceDetailPage() {
         open={upgradeOpen}
         onOpenChange={setUpgradeOpen}
         source="diagram_limit"
-        reason="You've reached the Free plan limit of 5 diagrams per workspace. Pro raises this to 50 diagrams per workspace."
+        reason={`You've reached your plan limit of ${diagramLimit} diagrams per workspace. Pro raises this to 100 diagrams per workspace.`}
       />
     </div>
   );

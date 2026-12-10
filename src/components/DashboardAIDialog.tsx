@@ -24,6 +24,8 @@ import {
 } from "react-icons/fi";
 import { Sparkles, Loader2 } from "lucide-react";
 import { WorkspaceOption } from "@/components/UseTemplateDialog";
+import { useAuthStore } from "@/store/useAuthStore";
+import { getPlanLimits } from "@/lib/plans";
 import {
   createDiagram,
   getWorkspaceDiagrams,
@@ -77,8 +79,10 @@ export default function DashboardAIDialog({
   const [isLoadingDiagrams, setIsLoadingDiagrams] = useState(false);
   const [isLaunching, setIsLaunching] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const user = useAuthStore((s) => s.user);
+  const workspaceLimit = getPlanLimits(user).maxWorkspaces;
 
-  const isAtWorkspaceLimit = workspaces.length >= 5;
+  const isAtWorkspaceLimit = workspaces.length >= workspaceLimit;
 
   // Derive smart initial title from prompt
   const suggestedTitle = useMemo(() => {
@@ -167,7 +171,7 @@ export default function DashboardAIDialog({
     if (!newWsName.trim()) return;
     if (isAtWorkspaceLimit) {
       setErrorMessage(
-        "Free plan limit reached (max 5 workspaces). Please select an existing workspace.",
+        `Plan limit reached (max ${workspaceLimit} workspaces). Please select an existing workspace.`,
       );
       return;
     }
@@ -320,7 +324,7 @@ export default function DashboardAIDialog({
 
             {isAtWorkspaceLimit && !isCreatingWorkspace && (
               <span className="text-[10px] font-mono text-muted-foreground bg-muted/60 border border-border/80 px-2 py-0.5 rounded-full">
-                5/5 Workspaces (Limit)
+                {workspaces.length}/{workspaceLimit} Workspaces (Limit)
               </span>
             )}
           </div>

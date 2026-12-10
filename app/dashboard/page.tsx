@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useToastStore } from "@/store/useToastStore";
 import { useThemeStore } from "@/store/useThemeStore";
+import { getPlanLimits } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import DashboardSettingsDialog from "@/components/DashboardSettingsDialog";
@@ -189,6 +190,9 @@ export default function DashboardPage() {
   const router = useRouter();
   const { user, token, isAuthenticated, _hasHydrated } = useAuthStore();
   const showToast = useToastStore((s) => s.showToast);
+  const planLimits = getPlanLimits(user);
+  const workspaceLimit = planLimits.maxWorkspaces;
+  const diagramLimit = planLimits.maxDiagramsPerWorkspace;
 
   // Settings Dialog state
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
@@ -386,7 +390,7 @@ export default function DashboardPage() {
 
   const handleCreateWorkspace = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (workspaces.length >= 5) {
+    if (workspaces.length >= workspaceLimit) {
       setUpgradeOpen(true);
       return;
     }
@@ -715,30 +719,30 @@ export default function DashboardPage() {
                     </span>
                     <span
                       className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full border ${
-                        workspaces.length >= 5
+                        workspaces.length >= workspaceLimit
                           ? "bg-amber-500/10 text-amber-500 border-amber-500/30 font-semibold"
                           : "bg-muted text-muted-foreground border-border/80"
                       }`}
-                      title={`${workspaces.length} of 5 workspaces used`}
+                      title={`${workspaces.length} of ${workspaceLimit} workspaces used`}
                     >
-                      {workspaces.length}/5
+                      {workspaces.length}/{workspaceLimit}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      if (workspaces.length >= 5) {
+                      if (workspaces.length >= workspaceLimit) {
                         setUpgradeOpen(true);
                         return;
                       }
                       setCreateModalOpen(true);
                     }}
                     className={`p-1 rounded transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none ${
-                      workspaces.length >= 5
+                      workspaces.length >= workspaceLimit
                         ? "text-muted-foreground/40 hover:text-muted-foreground/60"
                         : "text-muted-foreground hover:text-primary hover:bg-muted/60"
                     }`}
-                    title={workspaces.length >= 5 ? "Limit reached (5/5 Workspaces)" : "Create New Workspace"}
+                    title={workspaces.length >= workspaceLimit ? `Limit reached (${workspaces.length}/${workspaceLimit} Workspaces)` : "Create New Workspace"}
                     aria-label="Create New Workspace"
                   >
                     <FiPlus className="size-3.5" />
@@ -915,7 +919,7 @@ export default function DashboardPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (workspaces.length >= 5) {
+                        if (workspaces.length >= workspaceLimit) {
                           setUpgradeOpen(true);
                           return;
                         }
@@ -1631,7 +1635,7 @@ export default function DashboardPage() {
                       <div className="flex items-center justify-between pt-2.5 border-t border-border/70 text-xs">
                         <div className="flex items-center gap-1.5 text-muted-foreground font-mono text-[11px]">
                           <DiagramIcon className="size-3 text-primary shrink-0" />
-                          <span>{ws.diagrams_count} / 5</span>
+                          <span>{ws.diagrams_count} / {diagramLimit}</span>
                           {ws.diagrams_count >= 5 && (
                             <span className="text-[9px] text-amber-500 font-bold">(Full)</span>
                           )}
@@ -1647,21 +1651,21 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (workspaces.length >= 5) {
+                      if (workspaces.length >= workspaceLimit) {
                         setUpgradeOpen(true);
                         return;
                       }
                       setCreateModalOpen(true);
                     }}
                     className={`group relative rounded-xl border-2 border-dashed p-4 transition-all duration-200 flex flex-col items-center justify-center gap-2 min-h-[160px] ${
-                      workspaces.length >= 5
+                      workspaces.length >= workspaceLimit
                         ? "border-amber-500/30 bg-amber-500/5 cursor-not-allowed"
                         : "border-border hover:border-primary/50 bg-card/40 hover:bg-card cursor-pointer"
                     }`}
                   >
                     <div
                       className={`size-8 rounded-lg border flex items-center justify-center transition-transform ${
-                        workspaces.length >= 5
+                        workspaces.length >= workspaceLimit
                           ? "bg-amber-500/10 border-amber-500/20 text-amber-500"
                           : "bg-primary/10 border-primary/20 text-primary group-hover:scale-110"
                       }`}
@@ -1670,12 +1674,12 @@ export default function DashboardPage() {
                     </div>
                     <div className="text-center">
                       <p className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
-                        {workspaces.length >= 5 ? "Workspace Limit (5/5)" : "New Workspace"}
+                        {workspaces.length >= workspaceLimit ? `Workspace Limit (${workspaces.length}/${workspaceLimit})` : "New Workspace"}
                       </p>
                       <p className="text-[10px] text-muted-foreground mt-0.5 font-mono">
-                        {workspaces.length >= 5
-                          ? "5 of 5 slots used"
-                          : `Add environment (${5 - workspaces.length} slots left)`}
+                        {workspaces.length >= workspaceLimit
+                          ? `${workspaceLimit} of ${workspaceLimit} slots used`
+                          : `Add environment (${workspaceLimit - workspaces.length} slots left)`}
                       </p>
                     </div>
                   </button>
@@ -1719,7 +1723,7 @@ export default function DashboardPage() {
 
                       <div className="flex items-center gap-3 text-xs font-mono text-muted-foreground shrink-0 justify-between sm:justify-end">
                         <span className="flex items-center gap-1 text-[11px]">
-                          <DiagramIcon className="size-3 text-primary" /> {ws.diagrams_count} / 5
+                          <DiagramIcon className="size-3 text-primary" /> {ws.diagrams_count} / {diagramLimit}
                         </span>
                         <span className="text-[10px]">{formatDate(ws.updated_at)}</span>
                         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
@@ -1824,7 +1828,7 @@ export default function DashboardPage() {
                   Create Architecture Workspace
                 </h3>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Quota: <span className="font-mono font-semibold text-foreground">{workspaces.length} / 5</span> Used
+                  Quota: <span className="font-mono font-semibold text-foreground">{workspaces.length} / {workspaceLimit}</span> Used
                 </p>
               </div>
               <button
@@ -1837,11 +1841,11 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            {workspaces.length >= 5 && (
+            {workspaces.length >= workspaceLimit && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-400 space-y-1">
-                <span className="font-semibold block">Workspace Limit Reached (5/5)</span>
+                <span className="font-semibold block">Workspace Limit Reached ({workspaces.length}/{workspaceLimit})</span>
                 <p className="text-[11px] text-amber-300/80 leading-relaxed">
-                  Your plan allows up to 5 workspaces. Delete an unused workspace to create a new one.
+                  Your plan allows up to {workspaceLimit} workspaces. Delete an unused workspace to create a new one.
                 </p>
               </div>
             )}
@@ -1855,7 +1859,7 @@ export default function DashboardPage() {
                   id="new-ws-name"
                   type="text"
                   required
-                  disabled={workspaces.length >= 5}
+                  disabled={workspaces.length >= workspaceLimit}
                   placeholder="e.g. Order Processing Cluster"
                   value={newWsName}
                   onChange={(e) => setNewWsName(e.target.value)}
@@ -1871,7 +1875,7 @@ export default function DashboardPage() {
                 <textarea
                   id="new-ws-desc"
                   rows={2}
-                  disabled={workspaces.length >= 5}
+                  disabled={workspaces.length >= workspaceLimit}
                   placeholder="e.g. Microservices architecture with API Gateway and Redis."
                   value={newWsDesc}
                   onChange={(e) => setNewWsDesc(e.target.value)}
@@ -1888,7 +1892,7 @@ export default function DashboardPage() {
                     <button
                       key={env}
                       type="button"
-                      disabled={workspaces.length >= 5}
+                      disabled={workspaces.length >= workspaceLimit}
                       onClick={() => setNewWsEnv(env)}
                       className={`py-1.5 text-xs font-mono font-bold rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
                         newWsEnv === env
@@ -1915,10 +1919,10 @@ export default function DashboardPage() {
                 <Button
                   type="submit"
                   size="sm"
-                  disabled={isSubmitting || workspaces.length >= 5}
+                  disabled={isSubmitting || workspaces.length >= workspaceLimit}
                   className="h-8 text-xs font-semibold cursor-pointer shadow-xs"
                 >
-                  {workspaces.length >= 5
+                  {workspaces.length >= workspaceLimit
                     ? "Limit Reached"
                     : isSubmitting
                     ? "Creating…"
@@ -2117,7 +2121,7 @@ export default function DashboardPage() {
         open={upgradeOpen}
         onOpenChange={setUpgradeOpen}
         source="workspace_limit"
-        reason="You've reached the Free plan limit of 5 workspaces. Pro raises this to 50 workspaces."
+        reason={`You've reached your plan limit of ${workspaceLimit} workspaces. Pro raises this to 60 workspaces.`}
       />
     </div>
   );

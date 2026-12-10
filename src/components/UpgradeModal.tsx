@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FiCheckCircle, FiMail, FiZap } from "react-icons/fi";
+import { FiCheckCircle, FiCreditCard, FiZap } from "react-icons/fi";
 import {
   Dialog,
   DialogContent,
@@ -14,8 +14,13 @@ import {
 import { Button } from "@/components/ui/button";
 import LegalNotice from "@/components/LegalNotice";
 import { PLAN_LIMITS } from "@/lib/plans";
-import { PRO_PRICING, SUPPORT_EMAIL } from "@/lib/site";
+import { detectBillingCurrency, PRO_PRICING } from "@/lib/site";
 import { trackEvent } from "@/lib/analytics";
+import { useAuthStore } from "@/store/useAuthStore";
+import {
+  startBillingCheckout,
+  type BillingCurrency,
+} from "@/services/billingApi";
 import { cn } from "cn";
 
 const FREE = PLAN_LIMITS.free;
@@ -55,7 +60,7 @@ const ROWS: ComparisonRow[] = [
   },
   {
     label: "Relay AI",
-    free: "Basic access",
+    free: `${FREE.monthlyAiPrompts ?? 3} prompts / month`,
     pro: `${PRO.monthlyAiPrompts} prompts / month`,
   },
 ];
@@ -71,15 +76,42 @@ export default function UpgradeModal({
   reason?: string;
   source?: string;
 }) {
+  const token = useAuthStore((state) => state.token);
+  const [currency, setCurrency] = useState<BillingCurrency>("USD");
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCurrency(detectBillingCurrency());
+  }, []);
+
+  const displayPrice =
+    currency === "INR" ? `₹${PRO_PRICING.inr}/mo` : `$${PRO_PRICING.usd}/mo`;
+
   useEffect(() => {
     if (open) {
       trackEvent("upgrade_modal_opened", { source, reason: reason ?? null });
     }
   }, [open, source, reason]);
 
-  const mailto = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-    "FlowFrame Pro upgrade request",
-  )}`;
+  const handleUpgrade = async () => {
+    if (!token) {
+      window.location.href = "/signin?next=/pricing";
+      return;
+    }
+
+    setCheckoutLoading(true);
+    setCheckoutError(null);
+    try {
+      const { checkout_url } = await startBillingCheckout(currency, token);
+      window.location.href = checkout_url;
+    } catch (err) {
+      setCheckoutError(
+        err instanceof Error ? err.message : "Unable to start checkout",
+      );
+      setCheckoutLoading(false);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -145,16 +177,19 @@ export default function UpgradeModal({
         <div className="flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-xs">
           <FiCheckCircle className="h-3.5 w-3.5 text-emerald-500" />
           <span className="text-[color:var(--muted)]">
-            Pro from
+            Pro plan
           </span>
           <span className="font-semibold text-[color:var(--foreground)]">
-            ₹{PRO_PRICING.inr}/mo
+            {displayPrice}
           </span>
-          <span className="text-[color:var(--muted)]">or</span>
-          <span className="font-semibold text-[color:var(--foreground)]">
-            ${PRO_PRICING.usd}/mo
-          </span>
+          <span className="text-[color:var(--muted)]">· cancel anytime</span>
         </div>
+
+        {checkoutError && (
+          <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {checkoutError}
+          </p>
+        )}
 
         <LegalNotice prefix="By upgrading" />
 
@@ -164,11 +199,16 @@ export default function UpgradeModal({
               View pricing
             </Link>
           </Button>
-          <Button size="sm" asChild className="gap-1.5">
-            <a href={mailto}>
-              <FiMail className="h-3.5 w-3.5" />
-              Request upgrade
-            </a>
+          <Button
+            size="sm"
+            onClick={handleUpgrade}
+            disabled={checkoutLoading}
+            className="gap-1.5"
+          >
+            <FiCreditCard className="h-3.5 w-3.5" />
+            {checkoutLoading
+              ? "Starting checkout..."
+              : `Upgrade to Pro · ${displayPrice}`}
           </Button>
         </DialogFooter>
       </DialogContent>

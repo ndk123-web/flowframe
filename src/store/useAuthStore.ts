@@ -10,8 +10,10 @@ export interface AuthUser {
   firebase_uid?: string;
   name?: string;
   avatar?: string;
-  /** Optional plan persisted by a future backend; falls back to owner allowlist. */
+  /** Effective billing plan returned by the backend. */
   plan?: "free" | "pro";
+  /** Latest Dodo subscription status, when present. */
+  subscription_status?: string | null;
 }
 
 export interface AuthResponse {
