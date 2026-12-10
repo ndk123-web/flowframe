@@ -193,12 +193,23 @@ export default function DashboardPage() {
   const planLimits = getPlanLimits(user);
   const workspaceLimit = planLimits.maxWorkspaces;
   const diagramLimit = planLimits.maxDiagramsPerWorkspace;
+  const workspaceLimitReason = `You've reached your plan limit of ${workspaceLimit} workspaces. Pro raises this to 60 workspaces.`;
 
   // Settings Dialog state
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
 
   // Upgrade prompt (shown when the Free plan limit is reached)
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeSource, setUpgradeSource] = useState("workspace_limit");
+  const [upgradeReason, setUpgradeReason] = useState<string | undefined>(
+    workspaceLimitReason,
+  );
+
+  const openUpgrade = (source: string, reason?: string) => {
+    setUpgradeSource(source);
+    setUpgradeReason(reason);
+    setUpgradeOpen(true);
+  };
 
   // Auto-open settings if URL query specifies ?settings=true
   useEffect(() => {

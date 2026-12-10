@@ -30,9 +30,12 @@ import {
   Sparkles,
   Shuffle,
   Loader2,
+  CreditCard,
 } from "lucide-react";
 import { CARTOON_AVATARS, generateRandomCartoonAvatar } from "@/config/cartoonAvatars";
 import { syncFirebaseUserApi } from "@/services/authApi";
+import { PLAN_LIMITS, resolvePlan } from "@/lib/plans";
+import { detectBillingCurrency, PRO_PRICING } from "@/lib/site";
 
 interface DashboardSettingsDialogProps {
   open?: boolean;
@@ -51,9 +54,17 @@ interface DashboardSettingsDialogProps {
   theme?: "light" | "dark";
   setTheme?: (theme: "light" | "dark") => void;
   showToast?: (msg: string, type?: "info" | "success" | "error") => void;
+  onUpgrade?: () => void;
 }
 
-type SettingsTab = "profile" | "appearance" | "editor" | "canvas" | "simulation" | "account";
+type SettingsTab =
+  | "profile"
+  | "plan"
+  | "appearance"
+  | "editor"
+  | "canvas"
+  | "simulation"
+  | "account";
 
 export default function DashboardSettingsDialog({
   open,
@@ -65,6 +76,7 @@ export default function DashboardSettingsDialog({
   theme: propTheme,
   setTheme: propSetTheme,
   showToast: propShowToast,
+  onUpgrade,
 }: DashboardSettingsDialogProps) {
   const router = useRouter();
   const { user: authUser, updateUser, logout } = useAuthStore();
@@ -86,6 +98,14 @@ export default function DashboardSettingsDialog({
   const [nameInput, setNameInput] = useState(user.name || "");
   const [selectedAvatar, setSelectedAvatar] = useState(user.avatar || "");
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [billingCurrency, setBillingCurrency] = useState<"INR" | "USD">("USD");
+
+  const plan = resolvePlan(user);
+  const isPro = plan === "pro";
+  const planLimits = PLAN_LIMITS[plan];
+  const proLimits = PLAN_LIMITS.pro;
+  const proPrice =
+    billingCurrency === "INR" ? `₹${PRO_PRICING.inr}` : `$${PRO_PRICING.usd}`;
 
   const [editorFontSize, setEditorFontSize] = useState<number>(13);
   const [editorWordWrap, setEditorWordWrap] = useState<boolean>(true);
@@ -106,6 +126,14 @@ export default function DashboardSettingsDialog({
     }
     if (user.name) setNameInput(user.name);
   }, [user.avatar, user.name, user.email]);
+
+  React.useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setBillingCurrency(detectBillingCurrency());
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   // Derive initial letters for user avatar fallback
   const initials = (nameInput || user.name || user.email || "FF")
@@ -160,6 +188,7 @@ export default function DashboardSettingsDialog({
 
   const navItems = [
     { id: "profile" as const, label: "Profile", icon: User },
+    { id: "plan" as const, label: "Plan & Billing", icon: CreditCard },
     { id: "appearance" as const, label: "Appearance", icon: Palette },
     { id: "editor" as const, label: "Editor", icon: Code2 },
     { id: "canvas" as const, label: "Canvas", icon: Layers },
@@ -381,7 +410,171 @@ export default function DashboardSettingsDialog({
               </div>
             )}
 
-            {/* 2. APPEARANCE */}
+            {/* 2. PLAN & BILLING */}
+            {activeTab === "plan" && (
+              <div className="space-y-6 animate-fade-in">
+                <div>
+                  <h3 className="text-base font-semibold text-foreground">
+                    Plan & Billing
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    See what is included and upgrade only when you need more room.
+                  </p>
+                </div>
+                <Separator />
+
+                <div
+                  className={`rounded-2xl border p-5 ${
+                    isPro
+                      ? "border-emerald-500/25 bg-emerald-500/5"
+                      : "border-primary/25 bg-primary/5"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`flex size-10 items-center justify-center rounded-xl border ${
+                          isPro
+                            ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-500"
+                            : "border-primary/25 bg-primary/10 text-primary"
+                        }`}
+                      >
+                        <Sparkles className="size-4.5" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-bold text-foreground">
+                          FlowFrame {isPro ? "Pro" : "Free"}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          {isPro
+                            ? "Your Pro plan is active. Higher limits are available across every workspace."
+                            : "You are on the Free plan. Upgrade whenever you need more capacity."}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className={`shrink-0 text-[10px] font-mono ${
+                        isPro
+                          ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-500"
+                          : "border-primary/25 bg-primary/10 text-primary"
+                      }`}
+                    >
+                      {isPro ? "Active" : "Free"}
+                    </Badge>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    {[
+                      ["Workspaces", planLimits.maxWorkspaces],
+                      ["Diagrams / workspace", planLimits.maxDiagramsPerWorkspace],
+                      ["Nodes / diagram", planLimits.maxNodesPerDiagram],
+                      ["Simulations / day", planLimits.dailySimulations],
+                      ["Relay AI / month", planLimits.monthlyAiPrompts ?? 0],
+                      ["Video export", planLimits.exportResolution],
+                    ].map(([label, value]) => (
+                      <div
+                        key={label}
+                        className="rounded-lg border border-border/80 bg-card/70 px-3 py-2"
+                      >
+                        <p className="text-[10px] font-mono uppercase tracking-wide text-muted-foreground">
+                          {label}
+                        </p>
+                        <p className="mt-0.5 text-xs font-semibold text-foreground">
+                          {value}
+                          {label === "Video export" && !planLimits.watermark
+                            ? " · no watermark"
+                            : ""}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {!isPro ? (
+                    <>
+                      <div className="mt-5 border-t border-border/80 pt-4">
+                        <p className="text-xs font-semibold text-foreground">
+                          What Pro adds
+                        </p>
+                        <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground">
+                          <li className="flex items-start gap-2">
+                            <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
+                            <span>
+                              {proLimits.maxWorkspaces} workspaces and{" "}
+                              {proLimits.maxDiagramsPerWorkspace} diagrams per
+                              workspace
+                            </span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
+                            <span>
+                              {proLimits.maxNodesPerDiagram} nodes per diagram and{" "}
+                              {proLimits.dailySimulations} simulations per day
+                            </span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
+                            <span>
+                              {proLimits.monthlyAiPrompts} Relay AI prompts, 1080p
+                              exports, and priority support
+                            </span>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div className="mt-5 flex flex-col gap-3 border-t border-border/80 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <span className="text-lg font-bold text-foreground">
+                            {proPrice}
+                          </span>
+                          <span className="ml-1 text-[11px] text-muted-foreground">
+                            / month
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={onUpgrade}
+                          disabled={!onUpgrade}
+                          className="gap-1.5 shadow-xs"
+                        >
+                          <Sparkles className="size-3.5" />
+                          Upgrade to Pro
+                        </Button>
+                      </div>
+                      <p className="mt-2 text-[10px] text-muted-foreground">
+                        Optional upgrade. Cancel anytime; access continues until the
+                        end of the billing period.
+                      </p>
+                    </>
+                  ) : (
+                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/80 pt-4">
+                      <div>
+                        <p className="text-xs font-semibold text-foreground">
+                          Pro is active
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          You have access to every Pro limit and benefit.
+                        </p>
+                      </div>
+                      <Check className="size-5 shrink-0 text-emerald-500" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-border bg-muted/20 p-4">
+                  <p className="text-xs font-semibold text-foreground">
+                    Billing questions?
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                    If a charge looks wrong or Pro is not active after checkout,
+                    contact support with your order reference.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* 3. APPEARANCE */}
             {activeTab === "appearance" && (
               <div className="space-y-6 animate-fade-in">
                 <div>

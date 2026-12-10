@@ -6,7 +6,8 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import UpgradeModal from "@/components/UpgradeModal";
 import { useThemeStore } from "@/store/useThemeStore";
-import { PLAN_LIMITS } from "@/lib/plans";
+import { useAuthStore } from "@/store/useAuthStore";
+import { PLAN_LIMITS, resolvePlan } from "@/lib/plans";
 import {
   detectBillingCurrency,
   FREE_PRICING,
@@ -55,11 +56,18 @@ const FAQS = [
 
 export default function PricingPage() {
   const { theme, toggleTheme } = useThemeStore();
+  const { user, isAuthenticated, _hasHydrated } = useAuthStore();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [currency, setCurrency] = useState<DetectedCurrency>("USD");
+  const isProUser =
+    _hasHydrated && isAuthenticated && resolvePlan(user) === "pro";
 
   useEffect(() => {
-    setCurrency(detectBillingCurrency());
+    const frame = window.requestAnimationFrame(() => {
+      setCurrency(detectBillingCurrency());
+    });
+
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const freePriceLabel =
@@ -129,8 +137,14 @@ export default function PricingPage() {
                 <FiZap className="h-4 w-4 text-[color:var(--accent)]" />
                 Pro
               </h2>
-              <span className="rounded-full border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-2.5 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-[color:var(--accent)]">
-                Recommended
+              <span
+                className={
+                  isProUser
+                    ? "rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400"
+                    : "rounded-full border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-2.5 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-[color:var(--accent)]"
+                }
+              >
+                {isProUser ? "Current plan" : "Recommended"}
               </span>
             </div>
             <div className="mt-4 flex items-end gap-1.5">
@@ -151,14 +165,23 @@ export default function PricingPage() {
             </ul>
 
             <div className="mt-8 pt-6 border-t border-[var(--border)]">
-              <button
-                type="button"
-                onClick={() => setUpgradeOpen(true)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
-              >
-                <FiZap className="h-4 w-4" />
-                Upgrade to Pro
-              </button>
+              {!_hasHydrated ? (
+                <div className="h-10 w-full animate-pulse rounded-lg bg-[var(--surface-muted)]" />
+              ) : isProUser ? (
+                <div className="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                  <FiCheck className="h-4 w-4" />
+                  Pro is active
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setUpgradeOpen(true)}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
+                >
+                  <FiZap className="h-4 w-4" />
+                  Upgrade to Pro
+                </button>
+              )}
             </div>
           </div>
         </section>
