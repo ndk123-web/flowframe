@@ -74,6 +74,7 @@ import {
   FiGlobe,
   FiFilm,
   FiLock,
+  FiMessageSquare,
 } from "react-icons/fi";
 import AIAssistantDrawer from "@/components/AIAssistantDrawer";
 import CanvasToolbar from "@/components/CanvasToolbar";
@@ -84,6 +85,8 @@ import { getTemplateArchitecture } from "@/templates/starterTemplates";
 import { recordSimulationVideo } from "@/utils/recordSimulationVideo";
 import { compileSimulationPipeline } from "@/utils/simulationCompiler";
 import { Sparkles } from "lucide-react";
+import { useFeedbackWidgetStore } from "@/store/useFeedbackWidgetStore";
+import { trackEvent } from "@/lib/analytics";
 
 // DSL Interpreter & Graph Engine
 import { compileDSL } from "@/DSL";
@@ -109,6 +112,8 @@ import { validateEndpointPipelines } from "@/utils/routeValidator";
 // Auth & API
 import { useAuthStore } from "@/store/useAuthStore";
 import { useThemeStore } from "@/store/useThemeStore";
+import { useFeedbackNudgeStore } from "@/store/useFeedbackNudgeStore";
+import { resolvePlan } from "@/lib/plans";
 import {
   getDiagramById,
   updateDiagram,
@@ -2861,9 +2866,8 @@ function WorkspaceInner({
         return;
       }
 
-      const isAuthorUser =
-        user?.email?.toLowerCase().trim() === "navnathkadam284@gmail.com";
-      const effectiveWatermark = isAuthorUser ? exportWatermark : "branded";
+      const isProUser = resolvePlan(user) === "pro";
+      const effectiveWatermark = isProUser ? exportWatermark : "branded";
 
       const cancel = await recordSimulationVideo({
         nodes,
@@ -3376,6 +3380,8 @@ connect s1 -> db1
       const activeNodes = overrideNodes || nodes;
       const activeEdges = overrideEdges || edges;
       const activeConfigs = overrideConfigs || nodeConfigs;
+
+      useFeedbackNudgeStore.getState().recordSimulationRun();
 
       // 1. Detect Clients
       const clientNodes = activeNodes.filter(
@@ -5983,9 +5989,24 @@ connect s1 -> db1
                   onOpenSettings={() => setIsSettingsOpen(true)}
                 />
 
-                {/* Circular Floating Relay Assistant Trigger Button (Bottom Right) */}
+                {/* Floating Canvas Action Stack: Feedback + Relay Assistant (Bottom Right) */}
                 {!isAIAssistantOpen && (
-                  <div className="absolute bottom-5 right-5 sm:bottom-6 sm:right-6 z-20 select-none">
+                  <div className="absolute bottom-5 right-5 sm:bottom-6 sm:right-6 z-20 select-none flex flex-col items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        trackEvent("feedback_clicked", {
+                          location: "canvas_action_stack",
+                          action: "open",
+                        });
+                        useFeedbackWidgetStore.getState().openFeedback();
+                      }}
+                      className="relative size-11 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-md shadow-md flex items-center justify-center text-foreground hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all cursor-pointer group"
+                      title="Send feedback"
+                      aria-label="Send feedback"
+                    >
+                      <FiMessageSquare className="size-4 text-[color:var(--muted)] group-hover:text-primary group-hover:scale-110 transition-transform" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => setIsAIAssistantOpen(true)}

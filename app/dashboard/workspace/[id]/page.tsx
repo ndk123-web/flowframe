@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useToastStore } from "@/store/useToastStore";
 import { useThemeStore } from "@/store/useThemeStore";
+import UpgradeModal from "@/components/UpgradeModal";
 import UserDropdown from "@/components/UserDropdown";
 import {
   FiEdit2,
@@ -60,6 +61,7 @@ export default function WorkspaceDetailPage() {
   const [diagrams, setDiagrams] = useState<DiagramItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [createDiagramOpen, setCreateDiagramOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [newDiagramName, setNewDiagramName] = useState("");
   const [newDiagramDesc, setNewDiagramDesc] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -138,7 +140,8 @@ export default function WorkspaceDetailPage() {
     }
 
     if (diagrams.length >= 5) {
-      showToast("Personal Plan limit reached (5/5 Diagrams per workspace).", "error");
+      showToast("Free plan limit reached (5/5 diagrams per workspace).", "error");
+      setUpgradeOpen(true);
       return;
     }
 
@@ -448,15 +451,14 @@ export default function WorkspaceDetailPage() {
               type="button"
               onClick={() => {
                 if (diagrams.length >= 5) {
-                  showToast("Diagrams limit reached (5/5). Free plan allows up to 5 diagrams per workspace.", "error");
+                  setUpgradeOpen(true);
                   return;
                 }
                 setCreateDiagramOpen(true);
               }}
-              disabled={diagrams.length >= 5}
               className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold shadow-sm transition ${
                 diagrams.length >= 5
-                  ? "bg-muted text-muted-foreground border border-border cursor-not-allowed opacity-60"
+                  ? "border border-amber-500/40 bg-amber-500/10 text-amber-500 cursor-pointer hover:bg-amber-500/15"
                   : "btn-primary text-white cursor-pointer"
               }`}
             >
@@ -663,7 +665,7 @@ export default function WorkspaceDetailPage() {
                   type="button"
                   onClick={() => {
                     if (diagrams.length >= 5) {
-                      showToast("Personal Plan limit reached (5/5 Diagrams per workspace).", "error");
+                      setUpgradeOpen(true);
                       return;
                     }
                     setCreateDiagramOpen(true);
@@ -1062,6 +1064,13 @@ export default function WorkspaceDetailPage() {
           </div>
         </div>
       )}
+
+      <UpgradeModal
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        source="diagram_limit"
+        reason="You've reached the Free plan limit of 5 diagrams per workspace. Pro raises this to 50 diagrams per workspace."
+      />
     </div>
   );
 }

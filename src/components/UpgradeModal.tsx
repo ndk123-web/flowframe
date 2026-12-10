@@ -1,0 +1,177 @@
+"use client";
+
+import { useEffect } from "react";
+import Link from "next/link";
+import { FiCheckCircle, FiMail, FiZap } from "react-icons/fi";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import LegalNotice from "@/components/LegalNotice";
+import { PLAN_LIMITS } from "@/lib/plans";
+import { PRO_PRICING, SUPPORT_EMAIL } from "@/lib/site";
+import { trackEvent } from "@/lib/analytics";
+import { cn } from "cn";
+
+const FREE = PLAN_LIMITS.free;
+const PRO = PLAN_LIMITS.pro;
+
+interface ComparisonRow {
+  label: string;
+  free: string;
+  pro: string;
+}
+
+const ROWS: ComparisonRow[] = [
+  {
+    label: "Workspaces",
+    free: `${FREE.maxWorkspaces}`,
+    pro: `${PRO.maxWorkspaces}`,
+  },
+  {
+    label: "Diagrams / workspace",
+    free: `${FREE.maxDiagramsPerWorkspace}`,
+    pro: `${PRO.maxDiagramsPerWorkspace}`,
+  },
+  {
+    label: "Nodes / diagram",
+    free: `${FREE.maxNodesPerDiagram}`,
+    pro: `${PRO.maxNodesPerDiagram}`,
+  },
+  {
+    label: "Simulations / day",
+    free: `${FREE.dailySimulations}`,
+    pro: `${PRO.dailySimulations}`,
+  },
+  {
+    label: "Video export",
+    free: "720p · watermarked",
+    pro: "1080p · no watermark",
+  },
+  {
+    label: "Relay AI",
+    free: "Basic access",
+    pro: `${PRO.monthlyAiPrompts} prompts / month`,
+  },
+];
+
+export default function UpgradeModal({
+  open,
+  onOpenChange,
+  reason,
+  source = "limit",
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  reason?: string;
+  source?: string;
+}) {
+  useEffect(() => {
+    if (open) {
+      trackEvent("upgrade_modal_opened", { source, reason: reason ?? null });
+    }
+  }, [open, source, reason]);
+
+  const mailto = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+    "FlowFrame Pro upgrade request",
+  )}`;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent)]/10 text-[color:var(--accent)]">
+              <FiZap className="h-4 w-4" />
+            </span>
+            Unlock FlowFrame Pro
+          </DialogTitle>
+          <DialogDescription>
+            Higher limits, watermark-free exports, and more AI credits for
+            serious system design practice.
+          </DialogDescription>
+        </DialogHeader>
+
+        {reason && (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
+            {reason}
+          </div>
+        )}
+
+        <div className="grid grid-cols-[1.4fr_1fr_1fr] items-center gap-x-2 gap-y-0 text-xs">
+          <div />
+          <div className="pb-2 text-center text-[10px] font-mono font-bold uppercase tracking-wider text-[color:var(--muted)]">
+            Free
+          </div>
+          <div className="pb-2 text-center text-[10px] font-mono font-bold uppercase tracking-wider text-[color:var(--accent)]">
+            Pro
+          </div>
+
+          {ROWS.map((row, index) => (
+            <div key={row.label} className="contents">
+              <div
+                className={cn(
+                  "py-1.5 text-[color:var(--muted)]",
+                  index !== 0 && "border-t border-[var(--border)]",
+                )}
+              >
+                {row.label}
+              </div>
+              <div
+                className={cn(
+                  "py-1.5 text-center text-[color:var(--muted)]",
+                  index !== 0 && "border-t border-[var(--border)]",
+                )}
+              >
+                {row.free}
+              </div>
+              <div
+                className={cn(
+                  "py-1.5 text-center font-semibold text-[color:var(--foreground)]",
+                  index !== 0 && "border-t border-[var(--border)]",
+                )}
+              >
+                {row.pro}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-xs">
+          <FiCheckCircle className="h-3.5 w-3.5 text-emerald-500" />
+          <span className="text-[color:var(--muted)]">
+            Pro from
+          </span>
+          <span className="font-semibold text-[color:var(--foreground)]">
+            ₹{PRO_PRICING.inr}/mo
+          </span>
+          <span className="text-[color:var(--muted)]">or</span>
+          <span className="font-semibold text-[color:var(--foreground)]">
+            ${PRO_PRICING.usd}/mo
+          </span>
+        </div>
+
+        <LegalNotice prefix="By upgrading" />
+
+        <DialogFooter className="gap-2 sm:justify-between">
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/pricing" onClick={() => onOpenChange(false)}>
+              View pricing
+            </Link>
+          </Button>
+          <Button size="sm" asChild className="gap-1.5">
+            <a href={mailto}>
+              <FiMail className="h-3.5 w-3.5" />
+              Request upgrade
+            </a>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

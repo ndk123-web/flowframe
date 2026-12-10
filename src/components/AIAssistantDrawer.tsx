@@ -398,7 +398,7 @@ export default function AIAssistantDrawer({
           {
             id: `err-${Date.now()}`,
             sender: "assistant",
-            text: "You have reached your limit of 5 free AI requests. Upgrade for unlimited AI architecture generation, analysis, and modifications.",
+            text: "You have reached your AI request limit. Upgrade to FlowFrame Pro for more AI architecture generation, analysis, and modifications.",
             mode: currentMode,
           },
         ]);
@@ -895,12 +895,12 @@ export default function AIAssistantDrawer({
               }`}
               title={
                 usage
-                  ? `${usage.remaining} of ${usage.limit} free requests remaining`
-                  : "5 free requests per user"
+                  ? `${usage.remaining} of ${usage.limit} AI requests remaining`
+                  : "Relay AI usage"
               }
             >
               <FiZap className="size-3" />
-              <span>AI: {usage ? `${usage.used}/${usage.limit}` : "0/5"}</span>
+              <span>{usage ? `AI: ${usage.used}/${usage.limit}` : "AI"}</span>
             </div>
           )}
 
@@ -960,7 +960,7 @@ export default function AIAssistantDrawer({
                 Relay AI Copilot is Locked in Sandbox
               </h2>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                Yeh public sandbox environment hai. Relay AI context-based architecture generation aur simulation engine keval authenticated <strong>Dashboard Workspaces</strong> ke sath chalta hai.
+                This is a public sandbox environment. Relay AI&apos;s context-aware architecture generation and simulation engine are only available inside authenticated <strong>Dashboard Workspaces</strong>.
               </p>
             </div>
 
@@ -971,7 +971,7 @@ export default function AIAssistantDrawer({
               </div>
               <ul className="space-y-1.5 list-disc list-inside text-[11.5px] leading-relaxed">
                 <li>Cloud-saved topologies and architecture versions</li>
-                <li>5 free Relay AI credits per user account</li>
+                <li>Relay AI credits included with your plan</li>
                 <li>Deep Reasoning (Think mode) and 1-click DSL canvas deployment</li>
               </ul>
             </div>
@@ -1348,7 +1348,7 @@ export default function AIAssistantDrawer({
               <span>Sandbox Mode — Relay AI Disabled</span>
             </div>
             <p className="text-[11.5px] text-muted-foreground leading-relaxed max-w-sm mx-auto">
-              Sandbox playground par AI generation allowed nahi hai. Cloud workspace open karein to generate or modify architectures.
+              AI generation is not available in the sandbox playground. Open a cloud workspace to generate or modify architectures.
             </p>
             <Link
               href="/dashboard"
@@ -1368,7 +1368,7 @@ export default function AIAssistantDrawer({
                 Sign in to Prompt Relay AI
               </h4>
               <p className="text-[11px] text-muted-foreground max-w-xs mx-auto leading-relaxed">
-                Only logged in users can prompt the Relay Architecture Assistant. Sign in to access your 5 free AI requests.
+                Only logged in users can prompt the Relay Architecture Assistant. Sign in to access Relay AI requests.
               </p>
             </div>
             <Link
@@ -1386,7 +1386,7 @@ export default function AIAssistantDrawer({
               <div className="p-2 rounded-xl border border-red-500/30 bg-red-500/10 text-[11px] text-red-400 flex items-center justify-between select-none">
                 <span className="flex items-center gap-1.5 font-medium">
                   <FiAlertTriangle className="size-3.5 shrink-0" />
-                  <span>Free AI limit reached (5/5). Upgrade for unlimited requests.</span>
+                  <span>AI limit reached. Upgrade to FlowFrame Pro for more requests.</span>
                 </span>
               </div>
             )}
@@ -1409,7 +1409,7 @@ export default function AIAssistantDrawer({
                 }}
                 placeholder={
                   isLimitReached
-                    ? "5 free requests used. Upgrade your plan for unlimited AI."
+                    ? "AI limit reached. Upgrade to FlowFrame Pro for more requests."
                     : isGenerating
                     ? "Processing architecture request…"
                     : mode === "modify"

@@ -21,6 +21,9 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import { ComponentIcon } from "@/components/ComponentIcons";
 import { useThemeStore } from "@/store/useThemeStore";
+import { useFeedbackNudgeStore } from "@/store/useFeedbackNudgeStore";
+import { useFeedbackWidgetStore } from "@/store/useFeedbackWidgetStore";
+import { trackEvent } from "@/lib/analytics";
 import {
   FiAlertTriangle,
   FiAlertCircle,
@@ -722,6 +725,19 @@ function Controls({
           </button>
           <button type="button" onClick={onReset} className={buttonClass}>
             Reset
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              trackEvent("feedback_clicked", {
+                location: "scenario_canvas",
+                action: "open",
+              });
+              useFeedbackWidgetStore.getState().openFeedback();
+            }}
+            className={buttonClass}
+          >
+            Feedback
           </button>
         </div>
 
@@ -2285,6 +2301,15 @@ function createDefaultConfig(type: string, id: string, label: string) {
 export default function ScenarioPage({ params }: ScenarioPropsPage) {
   const { scenarioId } = use(params);
   const { theme, toggleTheme, setTheme } = useThemeStore();
+  const demoRecorded = useRef(false);
+
+  useEffect(() => {
+    trackEvent("demo_started", { type: "scenario" });
+    if (!demoRecorded.current) {
+      demoRecorded.current = true;
+      useFeedbackNudgeStore.getState().recordSimulationRun();
+    }
+  }, []);
 
   const [hideResponse, setHideResponse] = useState(false);
   const [parallelResponse, setParallelResponse] = useState(false);

@@ -10,6 +10,8 @@ export interface AuthUser {
   firebase_uid?: string;
   name?: string;
   avatar?: string;
+  /** Optional plan persisted by a future backend; falls back to owner allowlist. */
+  plan?: "free" | "pro";
 }
 
 export interface AuthResponse {

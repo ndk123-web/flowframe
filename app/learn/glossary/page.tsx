@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import SiteHeader from "@/components/SiteHeader";
 import { useThemeStore } from "@/store/useThemeStore";
 import { NodeSocket } from "@/components/FlowDecorations";
+import { trackEvent } from "@/lib/analytics";
 import { FiSearch } from "react-icons/fi";
 import {
   GLOSSARY_CATEGORIES as CATEGORIES,
@@ -100,6 +101,10 @@ function TermCard({ term, expanded, onToggle }: { term: GlossaryTerm; expanded: 
 
 export default function GlossaryPage() {
   const { theme, toggleTheme } = useThemeStore();
+
+  useEffect(() => {
+    trackEvent("glossary_visit");
+  }, []);
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -225,7 +230,7 @@ export default function GlossaryPage() {
               <div className="size-10 mx-auto rounded-xl bg-muted/30 border border-border/80 flex items-center justify-center text-muted-foreground">
                 <FiSearch className="size-5" />
               </div>
-              <p className="text-base font-semibold text-[color:var(--foreground)]/60">No terms match "{query}"</p>
+              <p className="text-base font-semibold text-[color:var(--foreground)]/60">No terms match &quot;{query}&quot;</p>
               <p className="text-sm text-[color:var(--foreground)]/35">Try a shorter search or browse by category above.</p>
             </div>
           ) : (

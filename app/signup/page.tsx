@@ -10,6 +10,8 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { useToastStore } from "@/store/useToastStore";
 import { useThemeStore } from "@/store/useThemeStore";
 import { syncFirebaseUserApi } from "@/services/authApi";
+import LegalNotice from "@/components/LegalNotice";
+import { trackEvent } from "@/lib/analytics";
 import {
   FiUser,
   FiMail,
@@ -68,6 +70,7 @@ export default function SignUpPage() {
       }
 
       setAuth(res.access_token, finalUser);
+      trackEvent("user_signed_up", { method: typeOfSignin });
       showToast("Account created successfully!", "success");
       router.push("/dashboard");
     } catch (err: any) {
@@ -276,6 +279,8 @@ export default function SignUpPage() {
                 </>
               )}
             </button>
+
+            <LegalNotice prefix="By creating an account" className="text-center" />
           </form>
 
           <p className="text-center text-xs text-[color:var(--muted)]">

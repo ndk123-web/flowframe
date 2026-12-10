@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useThemeStore } from "@/store/useThemeStore";
 import { useAuthStore } from "@/store/useAuthStore";
+import { resolvePlan } from "@/lib/plans";
 import {
   Grid3X3,
   ZoomIn,
@@ -191,8 +192,7 @@ export default function CanvasSettingsSheet({
 }: CanvasSettingsSheetProps) {
   const { theme: storeTheme, setTheme } = useThemeStore();
   const authUser = useAuthStore((state) => state.user);
-  const isAuthorUser =
-    authUser?.email?.toLowerCase().trim() === "navnathkadam284@gmail.com";
+  const isProUser = resolvePlan(authUser) === "pro";
   const currentTheme = propTheme || storeTheme || "dark";
   const [activeTab, setActiveTab] = useState<SettingsTab>("canvas");
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -1113,8 +1113,8 @@ export default function CanvasSettingsSheet({
                           <span className="truncate">FlowFrame Tag</span>
                         </button>
 
-                        {/* Clean (Locked for non-author) */}
-                        {isAuthorUser ? (
+                        {/* Clean (Locked for Free plan) */}
+                        {isProUser ? (
                           <button
                             type="button"
                             onClick={() => setExportWatermark?.("none")}
@@ -1123,10 +1123,10 @@ export default function CanvasSettingsSheet({
                                 ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shadow-2xs font-semibold"
                                 : "text-muted-foreground hover:text-foreground border border-transparent"
                             }`}
-                            title="Author Access: Clean export unlocked"
+                            title="Pro plan: clean export unlocked"
                           >
                             <span>Clean</span>
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold leading-none">Author</span>
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold leading-none">PRO</span>
                           </button>
                         ) : (
                           <button
@@ -1137,7 +1137,7 @@ export default function CanvasSettingsSheet({
                               );
                             }}
                             className="py-1.5 px-2 rounded-md text-xs transition cursor-pointer flex items-center justify-center gap-1.5 text-muted-foreground/75 hover:text-foreground bg-muted/20 border border-transparent hover:border-amber-500/30 group"
-                            title="Locked: Watermark removal requires Pro plan (Unlocked for navnathkadam284@gmail.com)"
+                            title="Locked: Watermark removal requires FlowFrame Pro"
                           >
                             <Lock className="size-3 text-amber-400 group-hover:scale-110 transition-transform shrink-0" />
                             <span>Clean</span>
@@ -1145,7 +1145,7 @@ export default function CanvasSettingsSheet({
                           </button>
                         )}
                       </div>
-                      {!isAuthorUser && (
+                      {!isProUser && (
                         <p className="text-[10px] text-muted-foreground/65 leading-normal flex items-center gap-1.5 pt-0.5">
                           <Lock className="size-3 text-amber-400 shrink-0" />
                           <span>Clean export is reserved for Pro plan</span>

@@ -28,6 +28,7 @@ import {
   ChevronRight,
   ExternalLink,
   Box,
+  Tag,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "cn";
@@ -111,6 +112,12 @@ export default function SiteHeader({
       href: "/docs",
       icon: FileText,
       desc: "DSL specifications & simulation engine",
+    },
+    {
+      label: "Pricing",
+      href: "/pricing",
+      icon: Tag,
+      desc: "Plans, limits & Pro upgrades",
     },
   ];
 

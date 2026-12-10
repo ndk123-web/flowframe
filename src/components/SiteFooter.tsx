@@ -8,7 +8,7 @@ export default function SiteFooter() {
       <div className="mx-auto max-w-6xl px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[var(--border)]">
           {/* Brand & Mission Column */}
-          <div className="md:col-span-5 flex flex-col gap-3.5">
+          <div className="md:col-span-4 flex flex-col gap-3.5">
             <div className="flex items-center gap-2.5">
               <span className="text-sm font-bold tracking-tight text-[color:var(--foreground)]">
                 FlowFrame
@@ -29,7 +29,7 @@ export default function SiteFooter() {
           </div>
 
           {/* Product Navigation */}
-          <div className="md:col-span-3 flex flex-col gap-3">
+          <div className="md:col-span-2 flex flex-col gap-3">
             <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-[color:var(--muted)]">
               Architecture
             </p>
@@ -70,6 +70,27 @@ export default function SiteFooter() {
             </div>
           </div>
 
+          {/* Legal Column */}
+          <div className="md:col-span-2 flex flex-col gap-3">
+            <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-[color:var(--muted)]">
+              Legal
+            </p>
+            <div className="flex flex-col gap-2 text-xs text-[color:var(--muted)]">
+              <Link href="/pricing" className="hover:text-[color:var(--foreground)] transition-colors">
+                Pricing
+              </Link>
+              <Link href="/terms" className="hover:text-[color:var(--foreground)] transition-colors">
+                Terms of Service
+              </Link>
+              <Link href="/privacy" className="hover:text-[color:var(--foreground)] transition-colors">
+                Privacy Policy
+              </Link>
+              <Link href="/refund" className="hover:text-[color:var(--foreground)] transition-colors">
+                Refund Policy
+              </Link>
+            </div>
+          </div>
+
           {/* Connect Column */}
           <div className="md:col-span-2 flex flex-col gap-3">
             <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-[color:var(--muted)]">
@@ -95,7 +116,7 @@ export default function SiteFooter() {
                 <span>LinkedIn</span>
               </a>
               <a
-                href="mailto:navnathkadam284@gmail.com"
+                href="mailto:navnathkadam566@gmail.com"
                 className="hover:text-[color:var(--foreground)] transition-colors flex items-center gap-1.5"
               >
                 <FiMail className="w-3.5 h-3.5" />

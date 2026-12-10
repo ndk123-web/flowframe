@@ -10,6 +10,7 @@ import { useThemeStore } from "@/store/useThemeStore";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import DashboardSettingsDialog from "@/components/DashboardSettingsDialog";
+import UpgradeModal from "@/components/UpgradeModal";
 import { APP_VERSION } from "@/config/version";
 import {
   FiGrid,
@@ -191,6 +192,9 @@ export default function DashboardPage() {
 
   // Settings Dialog state
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+
+  // Upgrade prompt (shown when the Free plan limit is reached)
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   // Auto-open settings if URL query specifies ?settings=true
   useEffect(() => {
@@ -383,7 +387,7 @@ export default function DashboardPage() {
   const handleCreateWorkspace = async (e: React.FormEvent) => {
     e.preventDefault();
     if (workspaces.length >= 5) {
-      showToast("Workspace limit reached (5/5). Free plan allows up to 5 workspaces.", "error");
+      setUpgradeOpen(true);
       return;
     }
     if (!newWsName.trim()) {
@@ -724,7 +728,7 @@ export default function DashboardPage() {
                     type="button"
                     onClick={() => {
                       if (workspaces.length >= 5) {
-                        showToast("Workspace limit reached (5/5). Free plan allows 5 workspaces.", "error");
+                        setUpgradeOpen(true);
                         return;
                       }
                       setCreateModalOpen(true);
@@ -912,7 +916,7 @@ export default function DashboardPage() {
                       type="button"
                       onClick={() => {
                         if (workspaces.length >= 5) {
-                          showToast("Workspace limit reached (5/5). Free plan allows 5 workspaces.", "error");
+                          setUpgradeOpen(true);
                           return;
                         }
                         setCreateModalOpen(true);
@@ -1644,7 +1648,7 @@ export default function DashboardPage() {
                     type="button"
                     onClick={() => {
                       if (workspaces.length >= 5) {
-                        showToast("Workspace limit reached (5/5). Free plan allows 5 workspaces.", "error");
+                        setUpgradeOpen(true);
                         return;
                       }
                       setCreateModalOpen(true);
@@ -2107,6 +2111,13 @@ export default function DashboardPage() {
         defaultWorkspaceId={selectedWsId}
         onCreateWorkspace={handleCreateWorkspaceForTemplate}
         onConfirmLaunch={handleConfirmLaunchAI}
+      />
+
+      <UpgradeModal
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        source="workspace_limit"
+        reason="You've reached the Free plan limit of 5 workspaces. Pro raises this to 50 workspaces."
       />
     </div>
   );
