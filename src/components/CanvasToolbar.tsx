@@ -342,7 +342,9 @@ export default function CanvasToolbar({
               variant={debugEnabled ? "secondary" : "ghost"}
               size="sm"
               onClick={onToggleLogs}
-              className={`h-8 px-2 gap-1.5 text-xs font-semibold hidden md:inline-flex ${
+              aria-label={debugEnabled ? "Hide simulation logs" : "Show simulation logs"}
+              title={debugEnabled ? "Hide simulation logs" : "Show simulation logs"}
+              className={`h-8 px-2 gap-1.5 text-xs font-semibold ${
                 debugEnabled
                   ? "text-[color:var(--accent)] border border-[var(--accent)]/30"
                   : "text-[color:var(--foreground)]/70 hover:text-[color:var(--foreground)]"

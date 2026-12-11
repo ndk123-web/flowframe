@@ -5877,7 +5877,15 @@ connect s1 -> db1
                 }}
                 onOpenSettings={() => setIsSettingsOpen(true)}
                 debugEnabled={debugEnabled}
-                onToggleLogs={() => setDebugEnabled((prev) => !prev)}
+                onToggleLogs={() => {
+                  if (
+                    !debugEnabled &&
+                    window.matchMedia("(max-width: 767px)").matches
+                  ) {
+                    setSelectedNodeId(null);
+                  }
+                  setDebugEnabled((prev) => !prev);
+                }}
                 isAssistantOpen={isAIAssistantOpen}
                 onToggleAssistant={() => setIsAIAssistantOpen((prev) => !prev)}
                 onSave={
