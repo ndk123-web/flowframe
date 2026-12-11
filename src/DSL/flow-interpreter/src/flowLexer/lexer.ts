@@ -5,8 +5,6 @@ import { readString } from './readString';
 function lexerFlow(sourceCode: string): LexerTokens[] {
   sourceCode = sourceCode.trim();
 
-  console.log('Source Code: \n', sourceCode);
-
   const size = sourceCode.length;
   let position = 0;
   let word = '';

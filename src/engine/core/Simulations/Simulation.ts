@@ -1099,8 +1099,6 @@ class SimulationManager {
           const lookUpKey = request.context.lookupKey as string | undefined;
           const lookUpData = postgresInstance.getRecord("users", lookUpKey as string);
 
-          console.log("lookUpData", lookUpData);
-
           if (lookUpData === null) {
             request.context.dbMiss = true;
           }

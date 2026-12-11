@@ -9,11 +9,7 @@ class InterpreterFlow {
   }
 
   run(): FlowFrameGraphOutput {
-    console.log('--- AST NODES ---', this.ast);
-
     const graphOutput = graphBuilder(this.ast);
-
-    console.log('--- FINAL GENERATED FLOWFRAME GRAPH JSON ---', graphOutput);
 
     return graphOutput;
   }
