@@ -23,7 +23,6 @@ const FREE_FEATURES = [
   `${FREE.maxWorkspaces} workspaces`,
   `${FREE.maxDiagramsPerWorkspace} diagrams per workspace`,
   `${FREE.maxNodesPerDiagram} nodes per diagram`,
-  `${FREE.dailySimulations} simulations per day`,
   "720p watermarked video export",
   `${FREE.monthlyAiPrompts ?? 3} Relay AI prompts per month`,
   "All interactive scenarios & learn tracks",
@@ -33,7 +32,6 @@ const PRO_FEATURES = [
   `${PRO.maxWorkspaces} workspaces`,
   `${PRO.maxDiagramsPerWorkspace} diagrams per workspace`,
   `${PRO.maxNodesPerDiagram} nodes per diagram`,
-  `${PRO.dailySimulations} simulations per day`,
   "1080p video export with no watermark",
   `${PRO.monthlyAiPrompts} Relay AI prompts per month`,
   "Priority email support",
@@ -89,8 +87,8 @@ export default function PricingPage() {
             Simple pricing for serious system design practice
           </h1>
           <p className="text-sm sm:text-base text-[color:var(--muted)] leading-relaxed">
-            Start free on the canvas. Upgrade to Pro for larger diagrams, higher
-            simulation limits, watermark-free exports, and more Relay AI credits.
+            Start free on the canvas. Upgrade to Pro for larger diagrams,
+            watermark-free exports, and more Relay AI credits.
           </p>
         </section>
 

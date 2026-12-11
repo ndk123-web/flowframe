@@ -8,7 +8,6 @@ import { useToastStore } from "@/store/useToastStore";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
@@ -26,7 +25,6 @@ import {
   Moon,
   LogOut,
   Check,
-  Laptop,
   Sparkles,
   Shuffle,
   Loader2,
@@ -48,6 +46,8 @@ interface DashboardSettingsDialogProps {
     email?: string;
     avatar?: string;
     type_of_signin?: string;
+    plan?: "free" | "pro" | string | null;
+    subscription_status?: string | null;
   };
   onUpdateUser?: (data: { name?: string; avatar?: string }) => void;
   onLogout?: () => void;
@@ -55,6 +55,7 @@ interface DashboardSettingsDialogProps {
   setTheme?: (theme: "light" | "dark") => void;
   showToast?: (msg: string, type?: "info" | "success" | "error") => void;
   onUpgrade?: () => void;
+  initialTab?: SettingsTab;
 }
 
 type SettingsTab =
@@ -77,6 +78,7 @@ export default function DashboardSettingsDialog({
   setTheme: propSetTheme,
   showToast: propShowToast,
   onUpgrade,
+  initialTab,
 }: DashboardSettingsDialogProps) {
   const router = useRouter();
   const { user: authUser, updateUser, logout } = useAuthStore();
@@ -94,7 +96,7 @@ export default function DashboardSettingsDialog({
   const showToast = propShowToast || showToastStore;
   const dialogOpen = open ?? isOpen ?? false;
 
-  const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab ?? "profile");
   const [nameInput, setNameInput] = useState(user.name || "");
   const [selectedAvatar, setSelectedAvatar] = useState(user.avatar || "");
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -134,6 +136,12 @@ export default function DashboardSettingsDialog({
 
     return () => window.cancelAnimationFrame(frame);
   }, []);
+
+  React.useEffect(() => {
+    if (dialogOpen && initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [dialogOpen, initialTab]);
 
   // Derive initial letters for user avatar fallback
   const initials = (nameInput || user.name || user.email || "FF")
@@ -469,7 +477,6 @@ export default function DashboardSettingsDialog({
                       ["Workspaces", planLimits.maxWorkspaces],
                       ["Diagrams / workspace", planLimits.maxDiagramsPerWorkspace],
                       ["Nodes / diagram", planLimits.maxNodesPerDiagram],
-                      ["Simulations / day", planLimits.dailySimulations],
                       ["Relay AI / month", planLimits.monthlyAiPrompts ?? 0],
                       ["Video export", planLimits.exportResolution],
                     ].map(([label, value]) => (
@@ -508,8 +515,8 @@ export default function DashboardSettingsDialog({
                           <li className="flex items-start gap-2">
                             <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
                             <span>
-                              {proLimits.maxNodesPerDiagram} nodes per diagram and{" "}
-                              {proLimits.dailySimulations} simulations per day
+                              {proLimits.maxNodesPerDiagram} nodes per diagram for
+                              larger architectures
                             </span>
                           </li>
                           <li className="flex items-start gap-2">

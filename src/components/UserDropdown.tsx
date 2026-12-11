@@ -26,7 +26,9 @@ import {
   LogOut,
   ChevronDown,
   Smile,
+  Sparkles,
 } from "lucide-react";
+import { resolvePlan } from "@/lib/plans";
 
 interface UserDropdownProps {
   theme?: "light" | "dark";
@@ -44,6 +46,7 @@ export default function UserDropdown({ theme: propTheme, onToggleTheme: propOnTo
   if (!user) return null;
 
   const userInitial = user.name?.charAt(0)?.toUpperCase() || user.email.charAt(0).toUpperCase();
+  const isProUser = resolvePlan(user) === "pro";
 
   const handleLogout = () => {
     logout();
@@ -111,6 +114,17 @@ export default function UserDropdown({ theme: propTheme, onToggleTheme: propOnTo
             <Link href="/dashboard?settings=true" className="flex items-center gap-2.5 w-full cursor-pointer">
               <Smile className="size-4 text-primary shrink-0" />
               <span className="flex-1">Profile & Avatar</span>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/dashboard?billing=pro" className="flex items-center gap-2.5 w-full cursor-pointer">
+              <Sparkles className={`size-4 shrink-0 ${isProUser ? "text-emerald-500" : "text-primary"}`} />
+              <span className="flex-1">{isProUser ? "Plan & Billing" : "Upgrade to Pro"}</span>
+              {isProUser && (
+                <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-mono font-semibold uppercase tracking-wide text-emerald-500">
+                  Pro
+                </span>
+              )}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>

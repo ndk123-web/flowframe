@@ -7,7 +7,7 @@ import Image from "next/image";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useToastStore } from "@/store/useToastStore";
 import { useThemeStore } from "@/store/useThemeStore";
-import { getPlanLimits } from "@/lib/plans";
+import { getPlanLimits, resolvePlan } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import DashboardSettingsDialog from "@/components/DashboardSettingsDialog";
@@ -191,12 +191,16 @@ export default function DashboardPage() {
   const { user, token, isAuthenticated, _hasHydrated } = useAuthStore();
   const showToast = useToastStore((s) => s.showToast);
   const planLimits = getPlanLimits(user);
+  const isProUser = resolvePlan(user) === "pro";
   const workspaceLimit = planLimits.maxWorkspaces;
   const diagramLimit = planLimits.maxDiagramsPerWorkspace;
   const workspaceLimitReason = `You've reached your plan limit of ${workspaceLimit} workspaces. Pro raises this to 60 workspaces.`;
 
   // Settings Dialog state
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<
+    "profile" | "plan" | "appearance" | "editor" | "canvas" | "simulation" | "account"
+  >("profile");
 
   // Upgrade prompt (shown when the Free plan limit is reached)
   const [upgradeOpen, setUpgradeOpen] = useState(false);
@@ -211,13 +215,16 @@ export default function DashboardPage() {
     setUpgradeOpen(true);
   };
 
-  // Auto-open settings if URL query specifies ?settings=true
+  // Auto-open settings from URL query.
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("settings") === "true") {
-        setSettingsModalOpen(true);
-      }
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("settings") === "true") {
+      setSettingsInitialTab("profile");
+      setSettingsModalOpen(true);
+    } else if (params.get("billing") === "pro") {
+      setSettingsInitialTab("plan");
+      setSettingsModalOpen(true);
     }
   }, []);
 
@@ -401,10 +408,10 @@ export default function DashboardPage() {
 
   const handleCreateWorkspace = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (workspaces.length >= workspaceLimit) {
-      setUpgradeOpen(true);
-      return;
-    }
+                      if (workspaces.length >= workspaceLimit) {
+                        openUpgrade("workspace_limit", workspaceLimitReason);
+                        return;
+                      }
     if (!newWsName.trim()) {
       showToast("Workspace name is required", "error");
       return;
@@ -931,7 +938,7 @@ export default function DashboardPage() {
                       type="button"
                       onClick={() => {
                         if (workspaces.length >= workspaceLimit) {
-                          setUpgradeOpen(true);
+                          openUpgrade("workspace_limit", workspaceLimitReason);
                           return;
                         }
                         setCreateModalOpen(true);
@@ -1097,11 +1104,50 @@ export default function DashboardPage() {
           )}
         </div>
 
+        {/* Sidebar Bottom: Plan Shortcut */}
+        <div className="shrink-0 px-2.5 pt-2.5 border-t border-border/80 bg-card/60">
+          {isProUser ? (
+            <div
+              className={`flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-500 ${
+                sidebarCollapsed && !mobileMenuOpen ? "justify-center px-0" : ""
+              }`}
+              title="Pro plan active"
+            >
+              <FiCheck className="size-3.5 shrink-0" />
+              {(!sidebarCollapsed || mobileMenuOpen) && <span>Pro plan active</span>}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsInitialTab("plan");
+                setSettingsModalOpen(true);
+              }}
+              className={`group flex w-full items-center gap-2 rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1.5 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/15 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none ${
+                sidebarCollapsed && !mobileMenuOpen ? "justify-center px-0" : "justify-between"
+              }`}
+              title="Upgrade to Pro"
+              aria-label="Upgrade to Pro"
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <FiZap className="size-3.5 shrink-0" />
+                {(!sidebarCollapsed || mobileMenuOpen) && <span className="truncate">Upgrade to Pro</span>}
+              </span>
+              {(!sidebarCollapsed || mobileMenuOpen) && (
+                <FiArrowRight className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+              )}
+            </button>
+          )}
+        </div>
+
         {/* Sidebar Bottom: Anchored User Profile Card */}
-        <div className="shrink-0 p-2.5 border-t border-border/80 bg-card/60">
+        <div className="shrink-0 p-2.5 bg-card/60">
           <button
             type="button"
-            onClick={() => setSettingsModalOpen(true)}
+            onClick={() => {
+              setSettingsInitialTab("profile");
+              setSettingsModalOpen(true);
+            }}
             className={`w-full flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-muted/60 transition-colors cursor-pointer text-left group focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none ${
               sidebarCollapsed && !mobileMenuOpen ? "justify-center px-0" : "justify-between"
             }`}
@@ -2084,7 +2130,18 @@ export default function DashboardPage() {
       )}
 
       {/* ── Engineering Account Preferences & Settings Dialog ───────────── */}
-      <DashboardSettingsDialog open={settingsModalOpen} onOpenChange={setSettingsModalOpen} />
+      <DashboardSettingsDialog
+        open={settingsModalOpen}
+        onOpenChange={setSettingsModalOpen}
+        initialTab={settingsInitialTab}
+        onUpgrade={() => {
+          setSettingsModalOpen(false);
+          openUpgrade(
+            "settings_plan",
+            "Upgrade to Pro for larger workspaces, bigger diagrams, 1080p exports, and more Relay AI credits.",
+          );
+        }}
+      />
 
       {/* ── Use Template Dialog ─────────────────────────────────────────── */}
       <UseTemplateDialog
@@ -2131,8 +2188,8 @@ export default function DashboardPage() {
       <UpgradeModal
         open={upgradeOpen}
         onOpenChange={setUpgradeOpen}
-        source="workspace_limit"
-        reason={`You've reached your plan limit of ${workspaceLimit} workspaces. Pro raises this to 60 workspaces.`}
+        source={upgradeSource}
+        reason={upgradeReason}
       />
     </div>
   );

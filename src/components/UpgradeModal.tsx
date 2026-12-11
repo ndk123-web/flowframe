@@ -48,11 +48,7 @@ const ROWS: ComparisonRow[] = [
     free: `${FREE.maxNodesPerDiagram}`,
     pro: `${PRO.maxNodesPerDiagram}`,
   },
-  {
-    label: "Simulations / day",
-    free: `${FREE.dailySimulations}`,
-    pro: `${PRO.dailySimulations}`,
-  },
+
   {
     label: "Video export",
     free: "720p · watermarked",
@@ -82,7 +78,11 @@ export default function UpgradeModal({
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   useEffect(() => {
-    setCurrency(detectBillingCurrency());
+    const frame = window.requestAnimationFrame(() => {
+      setCurrency(detectBillingCurrency());
+    });
+
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const displayPrice =
