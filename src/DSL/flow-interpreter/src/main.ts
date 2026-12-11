@@ -46,7 +46,6 @@ function main() {
     `;
 
   const tokens: LexerTokens[] = lexerFlow(sourceCode);
-  console.log('TOKENS: ', tokens);
 
   const ast: Ast[] = parserFlow(tokens);
 

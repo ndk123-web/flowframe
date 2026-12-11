@@ -8,7 +8,6 @@ import { useToastStore } from "@/store/useToastStore";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
@@ -26,13 +25,20 @@ import {
   Moon,
   LogOut,
   Check,
-  Laptop,
+  Lock,
   Sparkles,
   Shuffle,
   Loader2,
+  CreditCard,
+  RefreshCw,
+  Mail,
 } from "lucide-react";
 import { CARTOON_AVATARS, generateRandomCartoonAvatar } from "@/config/cartoonAvatars";
 import { syncFirebaseUserApi } from "@/services/authApi";
+import { getBillingStatus } from "@/services/billingApi";
+import { PLAN_LIMITS, resolvePlan } from "@/lib/plans";
+import { detectBillingCurrency, PRO_PRICING, SUPPORT_EMAIL } from "@/lib/site";
+import ProVerifiedBadge from "@/components/ProVerifiedBadge";
 
 interface DashboardSettingsDialogProps {
   open?: boolean;
@@ -45,15 +51,26 @@ interface DashboardSettingsDialogProps {
     email?: string;
     avatar?: string;
     type_of_signin?: string;
+    plan?: "free" | "pro" | string | null;
+    subscription_status?: string | null;
   };
   onUpdateUser?: (data: { name?: string; avatar?: string }) => void;
   onLogout?: () => void;
   theme?: "light" | "dark";
   setTheme?: (theme: "light" | "dark") => void;
   showToast?: (msg: string, type?: "info" | "success" | "error") => void;
+  onUpgrade?: () => void;
+  initialTab?: SettingsTab;
 }
 
-type SettingsTab = "profile" | "appearance" | "editor" | "canvas" | "simulation" | "account";
+type SettingsTab =
+  | "profile"
+  | "plan"
+  | "appearance"
+  | "editor"
+  | "canvas"
+  | "simulation"
+  | "account";
 
 export default function DashboardSettingsDialog({
   open,
@@ -65,16 +82,23 @@ export default function DashboardSettingsDialog({
   theme: propTheme,
   setTheme: propSetTheme,
   showToast: propShowToast,
+  onUpgrade,
+  initialTab,
 }: DashboardSettingsDialogProps) {
   const router = useRouter();
-  const { user: authUser, updateUser, logout } = useAuthStore();
+  const {
+    user: authUser,
+    token,
+    updateUser: updateAuthUser,
+    logout,
+  } = useAuthStore();
   const { theme: themeValue, setTheme: themeSetTheme } = useThemeStore();
   const showToastStore = useToastStore((s) => s.showToast);
 
   const user = propUser || authUser || {};
   const theme = propTheme || (themeValue as "light" | "dark") || "dark";
   const setTheme = propSetTheme || themeSetTheme;
-  const onUpdateUser = propOnUpdateUser || updateUser;
+  const onUpdateUser = propOnUpdateUser || updateAuthUser;
   const onLogout = propOnLogout || (() => {
     logout();
     router.push("/signin");
@@ -82,10 +106,24 @@ export default function DashboardSettingsDialog({
   const showToast = propShowToast || showToastStore;
   const dialogOpen = open ?? isOpen ?? false;
 
-  const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab ?? "profile");
   const [nameInput, setNameInput] = useState(user.name || "");
   const [selectedAvatar, setSelectedAvatar] = useState(user.avatar || "");
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isRefreshingBilling, setIsRefreshingBilling] = useState(false);
+  const [billingCurrency, setBillingCurrency] = useState<"INR" | "USD">("USD");
+
+  const plan = resolvePlan(user);
+  const isPro = plan === "pro";
+  const planLimits = PLAN_LIMITS[plan];
+  const proLimits = PLAN_LIMITS.pro;
+  const proPrice =
+    billingCurrency === "INR" ? `₹${PRO_PRICING.inr}` : `$${PRO_PRICING.usd}`;
+  const billingSupportMailto = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+    "FlowFrame Pro cancellation request",
+  )}&body=${encodeURIComponent(
+    `Hello FlowFrame Support,\n\nI would like to request cancellation of my FlowFrame Pro subscription. Please confirm when the cancellation has been processed.\n\nAccount email: ${user.email || ""}`,
+  )}`;
 
   const [editorFontSize, setEditorFontSize] = useState<number>(13);
   const [editorWordWrap, setEditorWordWrap] = useState<boolean>(true);
@@ -107,6 +145,20 @@ export default function DashboardSettingsDialog({
     if (user.name) setNameInput(user.name);
   }, [user.avatar, user.name, user.email]);
 
+  React.useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setBillingCurrency(detectBillingCurrency());
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  React.useEffect(() => {
+    if (dialogOpen && initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [dialogOpen, initialTab]);
+
   // Derive initial letters for user avatar fallback
   const initials = (nameInput || user.name || user.email || "FF")
     .split(" ")
@@ -118,6 +170,38 @@ export default function DashboardSettingsDialog({
   const handleRollRandomAvatar = () => {
     const randomUrl = generateRandomCartoonAvatar();
     setSelectedAvatar(randomUrl);
+  };
+
+  const handleRefreshBillingStatus = async () => {
+    if (!token) {
+      showToast("Sign in again to refresh your billing status.", "error");
+      return;
+    }
+
+    setIsRefreshingBilling(true);
+    try {
+      const billingStatus = await getBillingStatus(token);
+      updateAuthUser({
+        plan: billingStatus.plan,
+        subscription_status: billingStatus.subscription_status ?? null,
+      });
+
+      showToast(
+        billingStatus.plan === "pro"
+          ? "Billing status refreshed. Your Pro plan is active."
+          : "No active Pro plan is confirmed yet. If you just paid, wait a moment and check again.",
+        billingStatus.plan === "pro" ? "success" : "info",
+      );
+    } catch (error) {
+      showToast(
+        error instanceof Error
+          ? `Couldn't refresh billing status: ${error.message}`
+          : "Couldn't refresh billing status. Please try again.",
+        "error",
+      );
+    } finally {
+      setIsRefreshingBilling(false);
+    }
   };
 
   const handleSaveProfile = async () => {
@@ -160,6 +244,7 @@ export default function DashboardSettingsDialog({
 
   const navItems = [
     { id: "profile" as const, label: "Profile", icon: User },
+    { id: "plan" as const, label: "Plan & Billing", icon: CreditCard },
     { id: "appearance" as const, label: "Appearance", icon: Palette },
     { id: "editor" as const, label: "Editor", icon: Code2 },
     { id: "canvas" as const, label: "Canvas", icon: Layers },
@@ -320,9 +405,82 @@ export default function DashboardSettingsDialog({
                       );
                     })}
                   </div>
-                  {/* <p className="text-[10px] font-mono text-muted-foreground/70">
-                    100% Royalty-Free & Open-Source Cartoon Avatars (Public Domain / MIT License).
-                  </p> */}
+                  <div className="rounded-lg border border-border/80 bg-muted/20 px-3 py-2.5">
+                    <p className="text-[10px] font-semibold text-foreground">
+                      Avatar credits
+                    </p>
+                    <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                      Generated by{" "}
+                      <a
+                        href="https://www.dicebear.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline underline-offset-2 hover:text-foreground"
+                      >
+                        DiceBear
+                      </a>
+                      :
+                    </p>
+                    <ul className="mt-1 space-y-0.5 text-[10px] leading-relaxed text-muted-foreground">
+                      <li>
+                        <a
+                          href="https://bottts.com/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline underline-offset-2 hover:text-foreground"
+                        >
+                          Bottts Neutral
+                        </a>{" "}
+                        by Pablo Stanley (free for personal and commercial use)
+                      </li>
+                      <li>
+                        <a
+                          href="https://www.figma.com/community/file/1184595184137881796"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline underline-offset-2 hover:text-foreground"
+                        >
+                          Adventurer Neutral
+                        </a>{" "}
+                        by Lisa Wischofsky,{" "}
+                        <a
+                          href="https://creativecommons.org/licenses/by/4.0/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline underline-offset-2 hover:text-foreground"
+                        >
+                          CC BY 4.0
+                        </a>
+                      </li>
+                      <li>
+                        <a
+                          href="https://www.figma.com/community/file/968125295144990435"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline underline-offset-2 hover:text-foreground"
+                        >
+                          Fun Emoji Set
+                        </a>{" "}
+                        by Davis Uche,{" "}
+                        <a
+                          href="https://creativecommons.org/licenses/by/4.0/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline underline-offset-2 hover:text-foreground"
+                        >
+                          CC BY 4.0
+                        </a>
+                      </li>
+                    </ul>
+                    <a
+                      href="https://www.dicebear.com/licenses/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-block text-[10px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                    >
+                      View DiceBear style licenses
+                    </a>
+                  </div>
                 </div>
 
                 {/* Name Input Form */}
@@ -381,7 +539,258 @@ export default function DashboardSettingsDialog({
               </div>
             )}
 
-            {/* 2. APPEARANCE */}
+            {/* 2. PLAN & BILLING */}
+            {activeTab === "plan" && (
+              <div className="space-y-6 animate-fade-in">
+                <div>
+                  <h3 className="text-base font-semibold text-foreground">
+                    Plan & Billing
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    See what is included and upgrade only when you need more room.
+                  </p>
+                </div>
+                <Separator />
+
+                <div
+                  className={`rounded-2xl border p-5 ${
+                    isPro
+                      ? "border-emerald-500/25 bg-emerald-500/5"
+                      : "border-primary/25 bg-primary/5"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`flex size-10 items-center justify-center rounded-xl border ${
+                          isPro
+                            ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-500"
+                            : "border-primary/25 bg-primary/10 text-primary"
+                        }`}
+                      >
+                        <Sparkles className="size-4.5" />
+                      </span>
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-bold text-foreground">
+                            FlowFrame {isPro ? "Pro" : "Free"}
+                          </p>
+                          {isPro && <ProVerifiedBadge />}
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          {isPro
+                            ? "Your Pro plan is active. Higher limits are available across every workspace."
+                            : "You are on the Free plan. Upgrade whenever you need more capacity."}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className={`shrink-0 text-[10px] font-mono ${
+                        isPro
+                          ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-500"
+                          : "border-primary/25 bg-primary/10 text-primary"
+                      }`}
+                    >
+                      {isPro ? "Active" : "Free"}
+                    </Badge>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    {[
+                      ["Workspaces", planLimits.maxWorkspaces],
+                      ["Diagrams / workspace", planLimits.maxDiagramsPerWorkspace],
+                      ["Nodes / diagram", planLimits.maxNodesPerDiagram],
+                      ["Relay AI / month", planLimits.monthlyAiPrompts ?? 0],
+                      ["Video export", planLimits.exportResolution],
+                    ].map(([label, value]) => (
+                      <div
+                        key={label}
+                        className="rounded-lg border border-border/80 bg-card/70 px-3 py-2"
+                      >
+                        <p className="text-[10px] font-mono uppercase tracking-wide text-muted-foreground">
+                          {label}
+                        </p>
+                        <p className="mt-0.5 text-xs font-semibold text-foreground">
+                          {value}
+                          {label === "Video export" && !planLimits.watermark
+                            ? " · no watermark"
+                            : ""}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 space-y-2">
+                    <p className="text-[10px] font-mono font-semibold uppercase tracking-wide text-muted-foreground">
+                      Export quality
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="flex items-center justify-between rounded-lg border border-border/80 bg-card/70 px-3 py-2">
+                        <span className="text-xs font-medium text-foreground">720p video</span>
+                        <Badge variant="outline" className="text-[9px] font-mono text-emerald-500 border-emerald-500/25 bg-emerald-500/10">
+                          Included
+                        </Badge>
+                      </div>
+                      <div
+                        className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
+                          isPro
+                            ? "border-emerald-500/25 bg-emerald-500/5"
+                            : "border-amber-500/25 bg-amber-500/5"
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                          {!isPro && <Lock className="size-3 text-amber-400" />}
+                          1080p · no watermark
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className={`text-[9px] font-mono ${
+                            isPro
+                              ? "text-emerald-500 border-emerald-500/25 bg-emerald-500/10"
+                              : "text-amber-500 border-amber-500/25 bg-amber-500/10"
+                          }`}
+                        >
+                          {isPro ? "Active" : "Pro"}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+
+                  {!isPro ? (
+                    <>
+                      <div className="mt-5 border-t border-border/80 pt-4">
+                        <p className="text-xs font-semibold text-foreground">
+                          What Pro adds
+                        </p>
+                        <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground">
+                          <li className="flex items-start gap-2">
+                            <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
+                            <span>
+                              {proLimits.maxWorkspaces} workspaces and{" "}
+                              {proLimits.maxDiagramsPerWorkspace} diagrams per
+                              workspace
+                            </span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
+                            <span>
+                              {proLimits.maxNodesPerDiagram} nodes per diagram for
+                              larger architectures
+                            </span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
+                            <span>
+                              {proLimits.monthlyAiPrompts} Relay AI prompts, 1080p
+                              exports, and priority support
+                            </span>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div className="mt-5 flex flex-col gap-3 border-t border-border/80 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <span className="text-lg font-bold text-foreground">
+                            {proPrice}
+                          </span>
+                          <span className="ml-1 text-[11px] text-muted-foreground">
+                            / month
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={onUpgrade}
+                          disabled={!onUpgrade}
+                          className="gap-1.5 shadow-xs"
+                        >
+                          <Sparkles className="size-3.5" />
+                          Upgrade to Pro
+                        </Button>
+                      </div>
+                      <p className="mt-2 text-[10px] text-muted-foreground">
+                        Optional upgrade. Cancel anytime; access continues until the
+                        end of the billing period.
+                      </p>
+                    </>
+                  ) : (
+                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/80 pt-4">
+                      <div>
+                        <p className="text-xs font-semibold text-foreground">
+                          Pro is active
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          You have access to every Pro limit and benefit.
+                        </p>
+                      </div>
+                      <Check className="size-5 shrink-0 text-emerald-500" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-border bg-muted/20 p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-xs font-semibold text-foreground">
+                        Recently paid for Pro?
+                      </p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                        Refresh your billing status if your plan has not updated
+                        yet. If payment is still being confirmed, wait briefly
+                        and check again.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleRefreshBillingStatus}
+                      disabled={isRefreshingBilling}
+                      className="shrink-0 gap-1.5"
+                    >
+                      {isRefreshingBilling ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="size-3.5" />
+                      )}
+                      {isRefreshingBilling ? "Checking..." : "Refresh plan status"}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-border bg-muted/20 p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-xs font-semibold text-foreground">
+                        Want to cancel Pro?
+                      </p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                        Email support with a pre-filled cancellation request.
+                        Cancellation stops future renewals once processed; it
+                        does not automatically refund the current billing
+                        period. For charge questions, include your order
+                        reference.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        window.location.href = billingSupportMailto;
+                      }}
+                      className="shrink-0 gap-1.5"
+                    >
+                      <Mail className="size-3.5" />
+                      Email billing support
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 3. APPEARANCE */}
             {activeTab === "appearance" && (
               <div className="space-y-6 animate-fade-in">
                 <div>

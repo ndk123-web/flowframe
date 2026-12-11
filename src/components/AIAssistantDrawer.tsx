@@ -96,6 +96,7 @@ export default function AIAssistantDrawer({
   const [input, setInput] = useState("");
   const [thinkEnabled, setThinkEnabled] = useState(initialThink ?? true);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isTakingLonger, setIsTakingLonger] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [usage, setUsage] = useState<AiUsageDTO | null>(null);
@@ -193,7 +194,14 @@ export default function AIAssistantDrawer({
     if (isOpen) {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages, isGenerating, isOpen]);
+  }, [messages, isGenerating, isTakingLonger, isOpen]);
+
+  useEffect(() => {
+    if (!isGenerating) return;
+
+    const timeoutId = window.setTimeout(() => setIsTakingLonger(true), 12_000);
+    return () => window.clearTimeout(timeoutId);
+  }, [isGenerating]);
 
   // Focus input on drawer open
   useEffect(() => {
@@ -304,12 +312,12 @@ export default function AIAssistantDrawer({
 
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
+    setIsTakingLonger(false);
     setIsGenerating(true);
 
-    // Current canvas DSL serialized as context
-    const currentDsl = diagramToDsl(nodes, edges, nodeConfigs);
-
     try {
+      // Current canvas DSL serialized as context
+      const currentDsl = diagramToDsl(nodes, edges, nodeConfigs);
       const payload: AiChatPayload = {
         workspace_id: effectiveWorkspaceId,
         diagram_id: effectiveDiagramId,
@@ -384,7 +392,7 @@ export default function AIAssistantDrawer({
         dsl: effectiveFlow,
         compileError,
         thoughtProcess: effectiveThought,
-        thoughtTime: thinkEnabled ? "Gemini Flash" : undefined,
+        thoughtTime: thinkEnabled ? "FlowFrame Relay AI" : undefined,
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
@@ -398,7 +406,7 @@ export default function AIAssistantDrawer({
           {
             id: `err-${Date.now()}`,
             sender: "assistant",
-            text: "You have reached your limit of 5 free AI requests. Upgrade for unlimited AI architecture generation, analysis, and modifications.",
+            text: "You have reached your AI request limit. Upgrade to FlowFrame Pro for more AI architecture generation, analysis, and modifications.",
             mode: currentMode,
           },
         ]);
@@ -414,6 +422,7 @@ export default function AIAssistantDrawer({
         ]);
       }
     } finally {
+      setIsTakingLonger(false);
       setIsGenerating(false);
     }
   };
@@ -895,12 +904,12 @@ export default function AIAssistantDrawer({
               }`}
               title={
                 usage
-                  ? `${usage.remaining} of ${usage.limit} free requests remaining`
-                  : "5 free requests per user"
+                  ? `${usage.remaining} of ${usage.limit} AI requests remaining`
+                  : "Relay AI usage"
               }
             >
               <FiZap className="size-3" />
-              <span>AI: {usage ? `${usage.used}/${usage.limit}` : "0/5"}</span>
+              <span>{usage ? `AI: ${usage.used}/${usage.limit}` : "AI"}</span>
             </div>
           )}
 
@@ -960,7 +969,7 @@ export default function AIAssistantDrawer({
                 Relay AI Copilot is Locked in Sandbox
               </h2>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                Yeh public sandbox environment hai. Relay AI context-based architecture generation aur simulation engine keval authenticated <strong>Dashboard Workspaces</strong> ke sath chalta hai.
+                This is a public sandbox environment. Relay AI&apos;s context-aware architecture generation and simulation engine are only available inside authenticated <strong>Dashboard Workspaces</strong>.
               </p>
             </div>
 
@@ -971,7 +980,7 @@ export default function AIAssistantDrawer({
               </div>
               <ul className="space-y-1.5 list-disc list-inside text-[11.5px] leading-relaxed">
                 <li>Cloud-saved topologies and architecture versions</li>
-                <li>5 free Relay AI credits per user account</li>
+                <li>Relay AI credits included with your plan</li>
                 <li>Deep Reasoning (Think mode) and 1-click DSL canvas deployment</li>
               </ul>
             </div>
@@ -1265,23 +1274,39 @@ export default function AIAssistantDrawer({
 
         {/* AI Generating Indicator */}
         {isGenerating && (
-          <div className="pt-2 border-t border-[var(--border)]/50 space-y-1.5 animate-in fade-in duration-150 select-none">
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-primary/20 bg-primary/5 p-3 space-y-2.5 animate-in fade-in duration-150 select-none"
+          >
             <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-primary">
               <Sparkles className="size-3 animate-pulse text-primary" />
-              <span>Relay AI</span>
-            </div>
-            <div className="flex items-center gap-2.5 pl-2.5 text-xs text-muted-foreground font-mono">
-              <div className="flex items-center justify-center size-3.5 shrink-0">
-                <span className="size-2 rounded-full bg-primary animate-chatgpt-pulse shrink-0" />
-              </div>
-              <span>
-                {mode === "modify"
-                  ? "Synthesizing FlowFrame DSL architecture…"
-                  : mode === "analyze"
-                  ? "Analyzing topology for bottlenecks & failures…"
-                  : "Formulating technical architecture response…"}
+              <span>Relay AI is working</span>
+              <span className="ml-auto text-[9px] font-normal text-muted-foreground">
+                Please wait
               </span>
             </div>
+            <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
+              <span className="size-2 rounded-full bg-primary animate-pulse shrink-0" />
+              <span>
+                {mode === "modify"
+                  ? "Preparing your architecture proposal…"
+                  : mode === "analyze"
+                  ? "Reviewing your architecture…"
+                  : "Preparing an answer to your question…"}
+              </span>
+            </div>
+            <div className="pl-4 space-y-1.5" aria-hidden="true">
+              <div className="h-1.5 w-4/5 rounded-full bg-primary/10 animate-pulse" />
+              <div className="h-1.5 w-3/5 rounded-full bg-primary/10 animate-pulse" />
+            </div>
+            {isTakingLonger && (
+              <p className="pl-4 text-[11px] leading-relaxed text-muted-foreground animate-in fade-in duration-200">
+                Still working. Larger diagrams or a busy AI provider can take
+                longer; your request is still in progress, so please wait
+                instead of sending it again.
+              </p>
+            )}
           </div>
         )}
 
@@ -1348,7 +1373,7 @@ export default function AIAssistantDrawer({
               <span>Sandbox Mode — Relay AI Disabled</span>
             </div>
             <p className="text-[11.5px] text-muted-foreground leading-relaxed max-w-sm mx-auto">
-              Sandbox playground par AI generation allowed nahi hai. Cloud workspace open karein to generate or modify architectures.
+              AI generation is not available in the sandbox playground. Open a cloud workspace to generate or modify architectures.
             </p>
             <Link
               href="/dashboard"
@@ -1368,7 +1393,7 @@ export default function AIAssistantDrawer({
                 Sign in to Prompt Relay AI
               </h4>
               <p className="text-[11px] text-muted-foreground max-w-xs mx-auto leading-relaxed">
-                Only logged in users can prompt the Relay Architecture Assistant. Sign in to access your 5 free AI requests.
+                Only logged in users can prompt the Relay Architecture Assistant. Sign in to access Relay AI requests.
               </p>
             </div>
             <Link
@@ -1386,7 +1411,7 @@ export default function AIAssistantDrawer({
               <div className="p-2 rounded-xl border border-red-500/30 bg-red-500/10 text-[11px] text-red-400 flex items-center justify-between select-none">
                 <span className="flex items-center gap-1.5 font-medium">
                   <FiAlertTriangle className="size-3.5 shrink-0" />
-                  <span>Free AI limit reached (5/5). Upgrade for unlimited requests.</span>
+                  <span>AI limit reached. Upgrade to FlowFrame Pro for more requests.</span>
                 </span>
               </div>
             )}
@@ -1409,7 +1434,7 @@ export default function AIAssistantDrawer({
                 }}
                 placeholder={
                   isLimitReached
-                    ? "5 free requests used. Upgrade your plan for unlimited AI."
+                    ? "AI limit reached. Upgrade to FlowFrame Pro for more requests."
                     : isGenerating
                     ? "Processing architecture request…"
                     : mode === "modify"

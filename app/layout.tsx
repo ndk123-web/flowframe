@@ -6,6 +6,8 @@ import { Analytics } from "@vercel/analytics/next";
 import ToastContainer from "@/components/Toast";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import SessionExpiredModal from "@/components/SessionExpiredModal";
+import FeedbackWidget from "@/components/FeedbackWidget";
+import SimulationFeedbackNotification from "@/components/SimulationFeedbackNotification";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -148,6 +150,8 @@ export default function RootLayout({
           <ToastContainer />
           <PWAInstallPrompt />
           <SessionExpiredModal />
+          <SimulationFeedbackNotification />
+          <FeedbackWidget />
         </TooltipProvider>
         <Analytics />
         <JsonLd

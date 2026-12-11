@@ -6,6 +6,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/useAuthStore";
 import UserDropdown from "@/components/UserDropdown";
+import ProVerifiedBadge from "@/components/ProVerifiedBadge";
+import { resolvePlan } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { APP_VERSION } from "@/config/version";
@@ -28,6 +30,7 @@ import {
   ChevronRight,
   ExternalLink,
   Box,
+  Tag,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "cn";
@@ -54,6 +57,7 @@ export default function SiteHeader({
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, isAuthenticated, _hasHydrated, logout } = useAuthStore();
+  const isProUser = resolvePlan(user) === "pro";
   const pathname = usePathname() || "";
   const router = useRouter();
 
@@ -111,6 +115,12 @@ export default function SiteHeader({
       href: "/docs",
       icon: FileText,
       desc: "DSL specifications & simulation engine",
+    },
+    {
+      label: "Pricing",
+      href: "/pricing",
+      icon: Tag,
+      desc: "Plans, limits & Pro upgrades",
     },
   ];
 
@@ -316,9 +326,12 @@ export default function SiteHeader({
                         <span className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-emerald-500 ring-1 ring-card" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-foreground truncate">
-                          {user.name || "Developer"}
-                        </p>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <p className="text-xs font-semibold text-foreground truncate">
+                            {user.name || "Developer"}
+                          </p>
+                          {isProUser && <ProVerifiedBadge showLabel={false} size="xs" />}
+                        </div>
                         <p className="text-[11px] font-mono text-muted-foreground truncate">
                           {user.email}
                         </p>

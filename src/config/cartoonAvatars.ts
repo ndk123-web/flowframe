@@ -1,7 +1,6 @@
 /**
- * FlowFrame Curated Cartoon Avatars
- * 100% Royalty-Free, Open-Source & Copyright-Safe (CC0 1.0 / MIT License)
- * No trademark or brand intellectual property — completely safe for public & production use.
+ * Cartoon avatars rendered via DiceBear. Each style has its own license;
+ * attribution is provided in Settings > Profile.
  */
 
 export interface CartoonAvatar {
@@ -12,7 +11,7 @@ export interface CartoonAvatar {
 }
 
 export const CARTOON_AVATARS: CartoonAvatar[] = [
-  // ── 1. Robots & Droids (Bottts Neutral — Pablo Stanley, CC BY 4.0) ──
+  // ── 1. Robots & Droids (Bottts Neutral — Pablo Stanley) ──
   {
     id: "bot-felix",
     name: "Felix",
@@ -38,7 +37,7 @@ export const CARTOON_AVATARS: CartoonAvatar[] = [
     category: "Robots",
   },
 
-  // ── 2. Playful Emojis (Fun Emoji — Davis Risztov, CC0) ──
+  // ── 2. Playful Emojis (Fun Emoji Set — Davis Uche, CC BY 4.0) ──
   {
     id: "emoji-sunny",
     name: "Sunny",
