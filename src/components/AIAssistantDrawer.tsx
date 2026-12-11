@@ -96,6 +96,7 @@ export default function AIAssistantDrawer({
   const [input, setInput] = useState("");
   const [thinkEnabled, setThinkEnabled] = useState(initialThink ?? true);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isTakingLonger, setIsTakingLonger] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [usage, setUsage] = useState<AiUsageDTO | null>(null);
@@ -193,7 +194,14 @@ export default function AIAssistantDrawer({
     if (isOpen) {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages, isGenerating, isOpen]);
+  }, [messages, isGenerating, isTakingLonger, isOpen]);
+
+  useEffect(() => {
+    if (!isGenerating) return;
+
+    const timeoutId = window.setTimeout(() => setIsTakingLonger(true), 12_000);
+    return () => window.clearTimeout(timeoutId);
+  }, [isGenerating]);
 
   // Focus input on drawer open
   useEffect(() => {
@@ -304,12 +312,12 @@ export default function AIAssistantDrawer({
 
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
+    setIsTakingLonger(false);
     setIsGenerating(true);
 
-    // Current canvas DSL serialized as context
-    const currentDsl = diagramToDsl(nodes, edges, nodeConfigs);
-
     try {
+      // Current canvas DSL serialized as context
+      const currentDsl = diagramToDsl(nodes, edges, nodeConfigs);
       const payload: AiChatPayload = {
         workspace_id: effectiveWorkspaceId,
         diagram_id: effectiveDiagramId,
@@ -414,6 +422,7 @@ export default function AIAssistantDrawer({
         ]);
       }
     } finally {
+      setIsTakingLonger(false);
       setIsGenerating(false);
     }
   };
@@ -1265,23 +1274,39 @@ export default function AIAssistantDrawer({
 
         {/* AI Generating Indicator */}
         {isGenerating && (
-          <div className="pt-2 border-t border-[var(--border)]/50 space-y-1.5 animate-in fade-in duration-150 select-none">
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-primary/20 bg-primary/5 p-3 space-y-2.5 animate-in fade-in duration-150 select-none"
+          >
             <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-primary">
               <Sparkles className="size-3 animate-pulse text-primary" />
-              <span>Relay AI</span>
-            </div>
-            <div className="flex items-center gap-2.5 pl-2.5 text-xs text-muted-foreground font-mono">
-              <div className="flex items-center justify-center size-3.5 shrink-0">
-                <span className="size-2 rounded-full bg-primary animate-chatgpt-pulse shrink-0" />
-              </div>
-              <span>
-                {mode === "modify"
-                  ? "Synthesizing FlowFrame DSL architecture…"
-                  : mode === "analyze"
-                  ? "Analyzing topology for bottlenecks & failures…"
-                  : "Formulating technical architecture response…"}
+              <span>Relay AI is working</span>
+              <span className="ml-auto text-[9px] font-normal text-muted-foreground">
+                Please wait
               </span>
             </div>
+            <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
+              <span className="size-2 rounded-full bg-primary animate-pulse shrink-0" />
+              <span>
+                {mode === "modify"
+                  ? "Preparing your architecture proposal…"
+                  : mode === "analyze"
+                  ? "Reviewing your architecture…"
+                  : "Preparing an answer to your question…"}
+              </span>
+            </div>
+            <div className="pl-4 space-y-1.5" aria-hidden="true">
+              <div className="h-1.5 w-4/5 rounded-full bg-primary/10 animate-pulse" />
+              <div className="h-1.5 w-3/5 rounded-full bg-primary/10 animate-pulse" />
+            </div>
+            {isTakingLonger && (
+              <p className="pl-4 text-[11px] leading-relaxed text-muted-foreground animate-in fade-in duration-200">
+                Still working. Larger diagrams or a busy AI provider can take
+                longer; your request is still in progress, so please wait
+                instead of sending it again.
+              </p>
+            )}
           </div>
         )}
 
