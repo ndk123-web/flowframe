@@ -113,13 +113,14 @@ import { validateEndpointPipelines } from "@/utils/routeValidator";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useThemeStore } from "@/store/useThemeStore";
 import { useFeedbackNudgeStore } from "@/store/useFeedbackNudgeStore";
-import { resolvePlan } from "@/lib/plans";
+import { getPlanLimits, PLAN_LIMITS, resolvePlan } from "@/lib/plans";
 import {
   getDiagramById,
   updateDiagram,
   getSharedDiagram,
 } from "@/services/diagramApi";
 import FlowLoader from "@/components/FlowLoader";
+import UpgradeModal from "@/components/UpgradeModal";
 
 // Header
 import SiteHeader from "@/components/SiteHeader";
@@ -2519,6 +2520,10 @@ const edgeTypes = {
   packet: PacketEdge,
 };
 
+function countArchitectureNodes(nodeList: Array<{ type?: string | null }>): number {
+  return nodeList.filter((node) => node.type !== "shapeNode").length;
+}
+
 // The actual workspace content — extracted so useReactFlow() hook works
 function WorkspaceInner({
   workspaceId,
@@ -2771,6 +2776,34 @@ function WorkspaceInner({
     null,
   );
   const [successToast, setSuccessToast] = useState<string | null>(null);
+
+  const plan = resolvePlan(user);
+  const isProUser = plan === "pro";
+  const maxNodesPerDiagram = getPlanLimits(user).maxNodesPerDiagram;
+  const proMaxNodesPerDiagram = PLAN_LIMITS.pro.maxNodesPerDiagram;
+  const architectureNodeCount = countArchitectureNodes(nodes);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<string | undefined>();
+
+  const openUpgrade = useCallback((reason: string) => {
+    setUpgradeReason(reason);
+    setUpgradeOpen(true);
+  }, []);
+
+  const enforceNodeLimit = useCallback(
+    (nextCount: number) => {
+      if (nextCount <= maxNodesPerDiagram) return true;
+
+      const message = isProUser
+        ? `You have reached the Pro limit of ${maxNodesPerDiagram} architecture nodes per diagram.`
+        : `Free plan supports up to ${maxNodesPerDiagram} architecture nodes per diagram. Upgrade to Pro for up to ${proMaxNodesPerDiagram} nodes.`;
+
+      setValidationWarning(message);
+      if (!isProUser) openUpgrade(message);
+      return false;
+    },
+    [isProUser, maxNodesPerDiagram, openUpgrade, proMaxNodesPerDiagram],
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [expandedEndpoint, setExpandedEndpoint] = useState<string | null>(null);
 
@@ -2793,7 +2826,7 @@ function WorkspaceInner({
   >(bgPattern || "dots");
   const [exportResolution, setExportResolution] = useState<
     "720p" | "1080p" | "1440p"
-  >("1080p");
+  >("720p");
   const [exportConnectionStyle, setExportConnectionStyle] = useState<
     "default" | "smooth" | "straight"
   >((connectionStyle as any) || "default");
@@ -2866,8 +2899,8 @@ function WorkspaceInner({
         return;
       }
 
-      const isProUser = resolvePlan(user) === "pro";
       const effectiveWatermark = isProUser ? exportWatermark : "branded";
+      const effectiveResolution = isProUser ? exportResolution : "720p";
 
       const cancel = await recordSimulationVideo({
         nodes,
@@ -2877,7 +2910,7 @@ function WorkspaceInner({
         videoFormat,
         speed: exportSpeed,
         bgPattern: exportBgPattern,
-        resolution: exportResolution,
+        resolution: effectiveResolution,
         connectionStyle: exportConnectionStyle,
         selectedNodeId: selectedNode?.id ?? null,
         includeSelection: exportIncludeSelection,
@@ -2895,7 +2928,7 @@ function WorkspaceInner({
           setRecordedVideoBlob(blob);
           setRecordedVideoUrl(url);
           setSuccessToast(
-            `${exportResolution} Simulation video saved as .${ext}!`,
+            `${effectiveResolution} Simulation video saved as .${ext}!`,
           );
         },
         onError: (err) => {
@@ -3934,6 +3967,8 @@ connect s1 -> db1
         return;
       }
 
+      if (!enforceNodeLimit(countArchitectureNodes(output.nodes))) return;
+
       setNodes(output.nodes);
       setEdges(output.edges);
       setNodeConfigs(output.nodeConfigs);
@@ -3954,7 +3989,7 @@ connect s1 -> db1
     } catch (err: any) {
       setValidationWarning(`DSL Compilation Error: ${err.message || err}`);
     }
-  }, [dslCode, setNodes, setEdges, setNodeConfigs, handleStartSimulation]);
+  }, [dslCode, setNodes, setEdges, setNodeConfigs, handleStartSimulation, enforceNodeLimit]);
 
   // Register custom .flow language, syntax highlighter, autocompletion & bracket pairs for Monaco Editor
   const handleEditorWillMount = useCallback((monaco: any) => {
@@ -4130,6 +4165,7 @@ connect s1 -> db1
           borderRadius: "8px",
         },
       }));
+      if (!enforceNodeLimit(countArchitectureNodes(templateNodes))) return;
       setNodes(templateNodes);
 
       const templateEdges = template.edges.map((e) => ({
@@ -4172,7 +4208,7 @@ connect s1 -> db1
         fitView({ duration: 400 });
       }, 80);
     },
-    [setNodes, setEdges, fitView],
+    [setNodes, setEdges, fitView, enforceNodeLimit],
   );
 
   const loadStarterTemplate = useCallback(
@@ -4182,6 +4218,8 @@ connect s1 -> db1
         setValidationWarning(`Unable to load template: ${templateId}`);
         return;
       }
+
+      if (!enforceNodeLimit(countArchitectureNodes(architecture.nodes))) return;
 
       setNodes(architecture.nodes);
       setEdges(
@@ -4199,7 +4237,7 @@ connect s1 -> db1
       setValidationWarning(null);
       setTimeout(() => fitView({ duration: 400 }), 80);
     },
-    [fitView, setEdges, setNodes],
+    [fitView, setEdges, setNodes, enforceNodeLimit],
   );
 
   // Open template selection picker modal ONLY on standalone sandbox load (not inside workspace diagrams or share view)
@@ -4214,6 +4252,8 @@ connect s1 -> db1
   // Add Component to Canvas — used both by click and drag-drop
   const addComponent = useCallback(
     (type: ComponentType, position?: { x: number; y: number }) => {
+      if (!enforceNodeLimit(architectureNodeCount + 1)) return;
+
       const id = `${type}-${uid.rnd()}`;
       const label = `${COMPONENTS_LIBRARY.find((c) => c.type === type)?.label} ${nodes.filter((n) => n.data.type === type).length + 1}`;
 
@@ -4241,7 +4281,7 @@ connect s1 -> db1
       }));
       setSelectedNodeId(id);
     },
-    [nodes, uid, setNodes, setNodeConfigs],
+    [nodes, uid, setNodes, setNodeConfigs, architectureNodeCount, enforceNodeLimit],
   );
 
   // Drag from sidebar handlers
@@ -9589,6 +9629,7 @@ connect s1 -> db1
                     );
                     return;
                   }
+                  if (!enforceNodeLimit(countArchitectureNodes(output.nodes))) return;
                   setDslCode(code);
                   setNodes(output.nodes);
                   setEdges(output.edges);
@@ -9675,9 +9716,20 @@ connect s1 -> db1
               setExportIncludeTimeline={setExportIncludeTimeline}
               exportWatermark={exportWatermark}
               setExportWatermark={setExportWatermark}
-              onProLockedNotice={(msg) => setValidationWarning(msg)}
+              onProLockedNotice={(msg) => {
+                setIsSettingsOpen(false);
+                setValidationWarning(msg);
+                openUpgrade(msg);
+              }}
               isExportingVideo={isExportingVideo}
               onExportSimulationVideo={handleExportSimulationVideo}
+            />
+
+            <UpgradeModal
+              open={upgradeOpen}
+              onOpenChange={setUpgradeOpen}
+              reason={upgradeReason}
+              source="workspace_pro_feature"
             />
 
             {/* Template Browser Dialog */}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import UpgradeModal from "@/components/UpgradeModal";
+import ProVerifiedBadge from "@/components/ProVerifiedBadge";
 import { useThemeStore } from "@/store/useThemeStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { PLAN_LIMITS, resolvePlan } from "@/lib/plans";
@@ -169,6 +170,7 @@ export default function PricingPage() {
                 <div className="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
                   <FiCheck className="h-4 w-4" />
                   Pro is active
+                  <ProVerifiedBadge showLabel={false} size="xs" />
                 </div>
               ) : (
                 <button

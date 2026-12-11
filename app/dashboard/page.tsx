@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import DashboardSettingsDialog from "@/components/DashboardSettingsDialog";
 import UpgradeModal from "@/components/UpgradeModal";
+import ProVerifiedBadge from "@/components/ProVerifiedBadge";
 import { APP_VERSION } from "@/config/version";
 import {
   FiGrid,
@@ -1177,9 +1178,12 @@ export default function DashboardPage() {
 
               {(!sidebarCollapsed || mobileMenuOpen) && (
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-foreground truncate group-hover:text-primary transition-colors">
-                    {user.name || "Architect"}
-                  </p>
+                  <div className="flex items-center gap-1 min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate group-hover:text-primary transition-colors">
+                      {user.name || "Architect"}
+                    </p>
+                    {isProUser && <ProVerifiedBadge showLabel={false} size="xs" />}
+                  </div>
                   <p className="text-[10px] font-mono text-muted-foreground truncate">
                     {user.email}
                   </p>

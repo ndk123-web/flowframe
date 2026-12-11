@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import ProVerifiedBadge from "@/components/ProVerifiedBadge";
 import { Button } from "@/components/ui/button";
 import { PLAN_LIMITS } from "@/lib/plans";
 import { SUPPORT_EMAIL } from "@/lib/site";
@@ -568,9 +569,12 @@ function BillingSuccessContent() {
                 <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
                   <div>
                     <p className="text-sm font-semibold">Order summary</p>
-                    <p className="mt-0.5 text-[11px] text-[color:var(--muted)]">
-                      FlowFrame Pro · Monthly
-                    </p>
+                    <div className="mt-0.5 flex items-center gap-1.5">
+                      <p className="text-[11px] text-[color:var(--muted)]">
+                        FlowFrame Pro · Monthly
+                      </p>
+                      {isActive && <ProVerifiedBadge />}
+                    </div>
                   </div>
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] text-[color:var(--muted)]">
                     <ReceiptText className="h-4 w-4" />

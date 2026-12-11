@@ -29,6 +29,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { resolvePlan } from "@/lib/plans";
+import ProVerifiedBadge from "@/components/ProVerifiedBadge";
 
 interface UserDropdownProps {
   theme?: "light" | "dark";
@@ -70,6 +71,9 @@ export default function UserDropdown({ theme: propTheme, onToggleTheme: propOnTo
           <span className="text-xs font-semibold max-w-[90px] truncate hidden sm:inline text-foreground">
             {user.name || user.email.split("@")[0]}
           </span>
+          {isProUser && (
+            <ProVerifiedBadge showLabel={false} size="xs" className="hidden sm:inline-flex" />
+          )}
           <ChevronDown className="size-3 text-muted-foreground shrink-0" />
         </Button>
       </DropdownMenuTrigger>
@@ -89,9 +93,13 @@ export default function UserDropdown({ theme: propTheme, onToggleTheme: propOnTo
                 <p className="text-xs font-bold text-foreground truncate">
                   {user.name || user.email.split("@")[0]}
                 </p>
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">
-                  Dev
-                </span>
+                {isProUser ? (
+                  <ProVerifiedBadge />
+                ) : (
+                  <span className="shrink-0 rounded border border-border bg-muted/50 px-1.5 py-0.2 text-[9px] font-mono font-semibold text-muted-foreground">
+                    Free
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-muted-foreground truncate font-mono mt-0.5">
                 {user.email}

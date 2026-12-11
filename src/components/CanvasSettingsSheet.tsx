@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useThemeStore } from "@/store/useThemeStore";
 import { useAuthStore } from "@/store/useAuthStore";
-import { resolvePlan } from "@/lib/plans";
+import { getPlanLimits, resolvePlan } from "@/lib/plans";
 import {
   Grid3X3,
   ZoomIn,
@@ -176,7 +176,7 @@ export default function CanvasSettingsSheet({
   setExportSpeed,
   exportBgPattern = "dots",
   setExportBgPattern,
-  exportResolution = "1080p",
+  exportResolution = "720p",
   setExportResolution,
   exportConnectionStyle = "default",
   setExportConnectionStyle,
@@ -193,6 +193,10 @@ export default function CanvasSettingsSheet({
   const { theme: storeTheme, setTheme } = useThemeStore();
   const authUser = useAuthStore((state) => state.user);
   const isProUser = resolvePlan(authUser) === "pro";
+  const planLimits = getPlanLimits(authUser);
+  const architectureNodeCount = nodes.filter((n) => n.type !== "shapeNode").length;
+  const nodeLimitReached = architectureNodeCount >= planLimits.maxNodesPerDiagram;
+  const effectiveExportResolution = isProUser ? exportResolution : "720p";
   const currentTheme = propTheme || storeTheme || "dark";
   const [activeTab, setActiveTab] = useState<SettingsTab>("canvas");
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -737,14 +741,25 @@ export default function CanvasSettingsSheet({
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl border border-border bg-muted/10 p-4">
                     <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                      Total Nodes
+                      Architecture Nodes
                     </p>
-                    <p className="text-2xl font-bold font-mono text-foreground mt-1">
-                      {nodes.length}
+                    <p className={`text-2xl font-bold font-mono mt-1 ${nodeLimitReached ? "text-amber-400" : "text-foreground"}`}>
+                      {architectureNodeCount}
+                      <span className="ml-1 text-xs font-medium text-muted-foreground">
+                        / {planLimits.maxNodesPerDiagram}
+                      </span>
                     </p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Configured topology nodes
+                      {isProUser ? "Pro plan limit" : "Free plan limit"}
                     </p>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className={`h-full rounded-full ${nodeLimitReached ? "bg-amber-500" : "bg-primary"}`}
+                        style={{
+                          width: `${Math.min(100, (architectureNodeCount / planLimits.maxNodesPerDiagram) * 100)}%`,
+                        }}
+                      />
+                    </div>
                   </div>
                   <div className="rounded-xl border border-border bg-muted/10 p-4">
                     <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
@@ -851,7 +866,7 @@ export default function CanvasSettingsSheet({
                           Simulation Video Export
                         </span>
                         <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-mono text-muted-foreground border-border font-normal">
-                          {exportResolution} 60fps
+                          {effectiveExportResolution} 60fps
                         </Badge>
                       </div>
                       <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -956,25 +971,46 @@ export default function CanvasSettingsSheet({
                           <span>Resolution</span>
                         </span>
                         <span className="text-[10px] font-mono text-muted-foreground">
-                          {exportResolution === "720p" ? "HD (720p)" : exportResolution === "1440p" ? "2K (1440p)" : "FHD (1080p)"}
+                          {effectiveExportResolution === "720p" ? "HD (720p)" : effectiveExportResolution === "1440p" ? "2K (1440p)" : "FHD (1080p)"}
                         </span>
                       </div>
                       <div className="grid grid-cols-3 gap-1 p-0.5 rounded-md bg-muted/40 border border-border/50">
-                        {(["720p", "1080p", "1440p"] as const).map((res) => (
-                          <button
-                            key={res}
-                            type="button"
-                            onClick={() => setExportResolution?.(res)}
-                            className={`py-1 rounded text-xs font-mono transition cursor-pointer ${
-                              exportResolution === res
-                                ? "bg-primary/10 text-primary border border-primary/30 shadow-2xs font-semibold"
-                                : "text-muted-foreground hover:text-foreground border border-transparent"
-                            }`}
-                          >
-                            {res}
-                          </button>
-                        ))}
+                        {(["720p", "1080p", "1440p"] as const).map((res) => {
+                          const isLocked = !isProUser && res !== "720p";
+                          return (
+                            <button
+                              key={res}
+                              type="button"
+                              onClick={() => {
+                                if (isLocked) {
+                                  onProLockedNotice?.(
+                                    `${res} export is a Pro feature. Free plan supports up to 720p.`,
+                                  );
+                                  return;
+                                }
+                                setExportResolution?.(res);
+                              }}
+                              title={isLocked ? `${res} export requires FlowFrame Pro` : `${res} export`}
+                              className={`flex items-center justify-center gap-1 py-1 rounded text-xs font-mono transition cursor-pointer ${
+                                effectiveExportResolution === res
+                                  ? "bg-primary/10 text-primary border border-primary/30 shadow-2xs font-semibold"
+                                  : isLocked
+                                    ? "text-muted-foreground/70 hover:text-foreground bg-muted/20 border border-transparent hover:border-amber-500/30"
+                                    : "text-muted-foreground hover:text-foreground border border-transparent"
+                              }`}
+                            >
+                              <span>{res}</span>
+                              {isLocked && <Lock className="size-2.5 text-amber-400" />}
+                            </button>
+                          );
+                        })}
                       </div>
+                      {!isProUser && (
+                        <p className="text-[10px] text-muted-foreground/65 leading-normal flex items-center gap-1.5">
+                          <Lock className="size-3 text-amber-400 shrink-0" />
+                          <span>720p included · 1080p/1440p require Pro</span>
+                        </p>
+                      )}
                     </div>
 
                     {/* Connection Style */}

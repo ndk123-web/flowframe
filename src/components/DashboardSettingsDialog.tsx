@@ -25,6 +25,7 @@ import {
   Moon,
   LogOut,
   Check,
+  Lock,
   Sparkles,
   Shuffle,
   Loader2,
@@ -34,6 +35,7 @@ import { CARTOON_AVATARS, generateRandomCartoonAvatar } from "@/config/cartoonAv
 import { syncFirebaseUserApi } from "@/services/authApi";
 import { PLAN_LIMITS, resolvePlan } from "@/lib/plans";
 import { detectBillingCurrency, PRO_PRICING } from "@/lib/site";
+import ProVerifiedBadge from "@/components/ProVerifiedBadge";
 
 interface DashboardSettingsDialogProps {
   open?: boolean;
@@ -450,9 +452,12 @@ export default function DashboardSettingsDialog({
                         <Sparkles className="size-4.5" />
                       </span>
                       <div>
-                        <p className="text-sm font-bold text-foreground">
-                          FlowFrame {isPro ? "Pro" : "Free"}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-bold text-foreground">
+                            FlowFrame {isPro ? "Pro" : "Free"}
+                          </p>
+                          {isPro && <ProVerifiedBadge />}
+                        </div>
                         <p className="mt-0.5 text-[11px] text-muted-foreground">
                           {isPro
                             ? "Your Pro plan is active. Higher limits are available across every workspace."
@@ -495,6 +500,42 @@ export default function DashboardSettingsDialog({
                         </p>
                       </div>
                     ))}
+                  </div>
+
+                  <div className="mt-4 space-y-2">
+                    <p className="text-[10px] font-mono font-semibold uppercase tracking-wide text-muted-foreground">
+                      Export quality
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="flex items-center justify-between rounded-lg border border-border/80 bg-card/70 px-3 py-2">
+                        <span className="text-xs font-medium text-foreground">720p video</span>
+                        <Badge variant="outline" className="text-[9px] font-mono text-emerald-500 border-emerald-500/25 bg-emerald-500/10">
+                          Included
+                        </Badge>
+                      </div>
+                      <div
+                        className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
+                          isPro
+                            ? "border-emerald-500/25 bg-emerald-500/5"
+                            : "border-amber-500/25 bg-amber-500/5"
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                          {!isPro && <Lock className="size-3 text-amber-400" />}
+                          1080p · no watermark
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className={`text-[9px] font-mono ${
+                            isPro
+                              ? "text-emerald-500 border-emerald-500/25 bg-emerald-500/10"
+                              : "text-amber-500 border-amber-500/25 bg-amber-500/10"
+                          }`}
+                        >
+                          {isPro ? "Active" : "Pro"}
+                        </Badge>
+                      </div>
+                    </div>
                   </div>
 
                   {!isPro ? (

@@ -13,7 +13,7 @@ export const SUPPORT_EMAIL = "navnathkadam566@gmail.com";
 export const PRO_OWNER_EMAILS = ["navnathkadam284@gmail.com"];
 
 export const FREE_PRICING = { inr: 0, usd: 0 } as const;
-export const PRO_PRICING = { inr: 399, usd: 7.99 } as const;
+export const PRO_PRICING = { inr: 199, usd: 4.99 } as const;
 
 export type DetectedCurrency = "INR" | "USD";
 

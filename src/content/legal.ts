@@ -151,8 +151,8 @@ FlowFrame offers a Free Plan (5 workspaces, 5 diagrams, core simulator, and 720p
 
 FlowFrame Pro is billed on a recurring basis:
 
-* **India:** ₹399 per month.
-* **International:** $7.99 per month.
+* **India:** ₹199 per month.
+* **International:** $4.99 per month.
 
 Subscriptions renew automatically unless canceled before the next billing date. Prices are exclusive of applicable taxes.
 
