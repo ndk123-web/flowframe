@@ -185,7 +185,7 @@ We aim to respond within 5 business days and process approved refunds within 7â€
 
 ## 6. Cancellation
 
-You may cancel your subscription at any time from your account settings. Cancellation stops future renewals; access to Pro features continues until the end of the current billing period. Cancellation alone does not trigger a refund.
+To request cancellation, email us at [navnathkadam566@gmail.com](mailto:navnathkadam566@gmail.com) from your account email. Cancellation stops future renewals once processed; access to Pro features continues until the end of the current billing period. Cancellation alone does not trigger a refund.
 
 ## 7. Policy Changes
 

@@ -384,7 +384,7 @@ export default function AIAssistantDrawer({
         dsl: effectiveFlow,
         compileError,
         thoughtProcess: effectiveThought,
-        thoughtTime: thinkEnabled ? "Gemini Flash" : undefined,
+        thoughtTime: thinkEnabled ? "FlowFrame Relay AI" : undefined,
       };
 
       setMessages((prev) => [...prev, assistantMsg]);

@@ -34,8 +34,8 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
   pro: {
     maxWorkspaces: 60,
     maxDiagramsPerWorkspace: 100,
-    maxNodesPerDiagram: 150,
-    monthlyAiPrompts: 60,
+    maxNodesPerDiagram: 500,
+    monthlyAiPrompts: 200,
     watermark: false,
     exportResolution: "1080p",
   },
