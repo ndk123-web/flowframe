@@ -480,6 +480,11 @@ function WhatItDoes() {
       title: "Learn as you simulate",
       body: "Every core concept has guided learning. Read theory, trigger node overload or failure, and watch recovery mechanisms — all on one screen.",
     },
+    {
+      icon: <NodeLinkIcon className="w-5 h-5" />,
+      title: "Share and take diagrams anywhere",
+      body: "Save and share interactive diagram links, download HD PNG snapshots or simulation videos, and import or export architecture diagrams to move your work.",
+    },
   ];
 
   return (
