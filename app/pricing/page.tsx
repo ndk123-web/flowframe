@@ -26,6 +26,8 @@ const FREE_FEATURES = [
   `${FREE.maxNodesPerDiagram} nodes per diagram`,
   "720p watermarked video export",
   `${FREE.monthlyAiPrompts ?? 3} Relay AI prompts per month`,
+  "Share diagrams with public interactive links",
+  "Import and export architecture diagrams",
   "All interactive scenarios & learn tracks",
 ];
 
@@ -35,6 +37,8 @@ const PRO_FEATURES = [
   `${PRO.maxNodesPerDiagram} nodes per diagram`,
   "1080p video export with no watermark",
   `${PRO.monthlyAiPrompts} Relay AI prompts per month`,
+  "Share diagrams with public interactive links",
+  "Import and export architecture diagrams",
   "Priority email support",
 ];
 
