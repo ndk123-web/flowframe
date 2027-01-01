@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -44,6 +44,7 @@ type SiteHeaderProps = {
   badgeText?: string;
   hideSandboxLink?: boolean;
   alwaysGlass?: boolean;
+  onBeforeNavigate?: () => Promise<boolean>;
 };
 
 export default function SiteHeader({
@@ -53,6 +54,7 @@ export default function SiteHeader({
   badgeText = "Distributed Systems Simulator",
   hideSandboxLink = false,
   alwaysGlass = false,
+  onBeforeNavigate,
 }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -73,6 +75,39 @@ export default function SiteHeader({
   }, [alwaysGlass]);
 
   const isScrolled = alwaysGlass || scrolled;
+
+  const handleNavigationCapture = (event: MouseEvent<HTMLElement>) => {
+    if (
+      !onBeforeNavigate ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      !(event.target instanceof Element)
+    ) {
+      return;
+    }
+
+    const anchor = event.target.closest("a[href]");
+    if (!(anchor instanceof HTMLAnchorElement) || anchor.target === "_blank") {
+      return;
+    }
+
+    const destination = new URL(anchor.href);
+    if (destination.origin !== window.location.origin) return;
+
+    event.preventDefault();
+    void (async () => {
+      if (await onBeforeNavigate()) {
+        setMobileOpen(false);
+        router.push(
+          `${destination.pathname}${destination.search}${destination.hash}`,
+        );
+      }
+    })();
+  };
 
   const isRouteActive = (route: string) => {
     if (route === "/learn/glossary") {
@@ -136,6 +171,7 @@ export default function SiteHeader({
 
   return (
     <header
+      onClickCapture={handleNavigationCapture}
       className={cn(
         "sticky top-0 z-30 transition-all duration-200 border-b",
         isScrolled

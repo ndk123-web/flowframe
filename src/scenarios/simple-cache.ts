@@ -73,6 +73,7 @@ function createSimpleCacheScenario(options: ScenarioRunOptions): SimBundle {
     serverInstance.endpoints = {
       "api/v1/getData": ["GET", "POST", "PUT", "DELETE", "PATCH"]
     };
+    serverInstance.addPostgresConnectionPool(10, postgresInstance);
   }
 
   // Populate Redis Model
@@ -191,6 +192,32 @@ function createSimpleCacheScenario(options: ScenarioRunOptions): SimBundle {
       lookupKey,
       payloadSummary: `${req.method || "GET"} ${req.endpoint || "/api/v1/getData"}${req.lookupKey ? ` | lookupKey=${req.lookupKey}` : ""}`,
     }));
+
+    const hadCacheMiss = runFrames.some((frame) =>
+      frame.action.includes("REDIS_CACHE_MISS"),
+    );
+    const postgresHit = runFrames.find(
+      (frame) => frame.action === "POSTGRES_QUERY_HIT",
+    );
+    const databaseValue = postgresInstance.getRecord(dbTableName, lookupKey);
+    if (
+      (req.method || "GET") === "GET" &&
+      hadCacheMiss &&
+      postgresHit &&
+      databaseValue !== null
+    ) {
+      redisInstance.addData(lookupKey, databaseValue);
+      redisStoreSnapshot[lookupKey] = String(databaseValue);
+      runFrames.push({
+        ...postgresHit,
+        from: serverId,
+        to: redisId,
+        timestamp: postgresHit.timestamp + 0.5,
+        action: "SERVER_BACKFILL_REDIS_CACHE",
+        redisKeysSnapshot: Array.from(redisInstance.data.keys()).map(String),
+        payloadSummary: `Cache-aside backfill: key "${lookupKey}" populated from PostgreSQL`,
+      });
+    }
 
     const firstFrame = runFrames[0];
     if (firstFrame) {
