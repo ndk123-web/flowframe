@@ -451,5 +451,86 @@ describe("Dynamic Endpoint Pipelines", () => {
     expect(r1HopCA).toBeDefined();
     expect(db1HopCA).toBeUndefined(); // db1 was skipped because cache hit stopped it!
   });
+
+  it("uses downstream server auto-discovery after a queued request reaches Redis MISS", () => {
+    const dsl = `
+      define CLIENT c1 {
+        requests: [
+          {
+            endpoint: "/api/v1/posts",
+            allowedMethods: ["GET"],
+            key: "rohan"
+          }
+        ]
+      }
+
+      define SERVER publisher {
+        acceptedEndpoints: [
+          {
+            endpoint: "/api/v1/posts",
+            allowedMethod: ["GET"]
+          }
+        ]
+      }
+
+      define MESSAGEQUEUE mq1 {}
+
+      define SERVER worker {
+        acceptedEndpoints: [
+          {
+            endpoint: "/api/v1/posts",
+            allowedMethod: ["GET"]
+          }
+        ]
+      }
+
+      define SERVER backend {
+        acceptedEndpoints: [
+          {
+            endpoint: "/api/v1/posts",
+            allowedMethod: ["GET"]
+          }
+        ]
+      }
+
+      define REDIS r1 {
+        data: []
+      }
+
+      define POSTGRES db1 {
+        table: "posts",
+        data: [{ key: "rohan", value: "db posts" }]
+      }
+
+      connect c1 -> publisher -> mq1 -> worker -> backend
+      connect backend -> r1
+      connect backend -> db1
+    `;
+
+    const astResult = compileDSL(dsl);
+    const simResult = compileSimulationPipeline({
+      activeNodes: astResult.nodes,
+      activeEdges: astResult.edges,
+      activeConfigs: astResult.nodeConfigs,
+    });
+
+    const backendRedisMiss = simResult.simulationFrames.find(
+      (frame) =>
+        frame.from === "backend" &&
+        frame.to === "r1" &&
+        frame.action.includes("MISS")
+    );
+    const backendPostgresHop = simResult.simulationFrames.find(
+      (frame) => frame.from === "backend" && frame.to === "db1"
+    );
+
+    expect(
+      simResult.simulationFrames.some((frame) =>
+        frame.action.includes("QUEUE_DELIVER_MESSAGE")
+      )
+    ).toBe(true);
+    expect(backendRedisMiss).toBeDefined();
+    expect(backendPostgresHop).toBeDefined();
+  });
 });
 
