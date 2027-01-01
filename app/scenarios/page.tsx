@@ -38,7 +38,7 @@ const SCENARIOS: ScenarioCard[] = [
     title: "Simple Cache (Redis + Postgres)",
     problemStatement: "How can a system avoid hitting the primary database on every read request while maintaining cache consistency?",
     concept: "Cache-Aside Pattern & DB Fallback",
-    investigation: "Observe cache hits returning instantly from Redis memory versus cache misses that query PostgreSQL and backfill the cache.",
+    investigation: "Observe cache hits returning instantly from Redis memory versus cache misses that query PostgreSQL.",
     href: "/scenarios/simple-cache",
     difficulty: "Beginner",
     focus: ["Cache Aside", "Redis Hit/Miss", "DB Fallback"],

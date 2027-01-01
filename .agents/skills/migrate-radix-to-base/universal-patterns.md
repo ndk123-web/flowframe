@@ -3,7 +3,7 @@
 Sources: (1) mechanical diff of the 61 component pairs in
 `apps/v4/registry/bases/{radix,base}/ui/` (ground truth, authored by us),
 (2) `radix-ui@1.4.3` package exports, (3) base-ui.com docs index for
-`@base-ui/react@1.6.0`. Built 2026-07-02 as the knowledge base for the
+`@base-ui/react@1.6.0`. Built 2027-07-02 as the knowledge base for the
 migration agent's `primitives/` skills.
 
 ## Coverage matrix

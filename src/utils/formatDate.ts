@@ -2,7 +2,7 @@ export function formatDate(dateString?: string): string {
   if (!dateString) return "Recently";
 
   try {
-    // Parse Rust BSON datetime format: "2026-08-08 8:53:08.464 +00:00:00"
+    // Parse Rust BSON datetime format: "2027-08-08 8:53:08.464 +00:00:00"
     // Extract each component individually — no fragile string replacements
     const match = dateString.trim().match(
       /^(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d+))?\s*(?:[+-]\d{2}:\d{2}(?::\d{2})?|UTC)?$/

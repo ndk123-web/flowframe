@@ -1817,14 +1817,6 @@ function getFormattedLogText(frame: any) {
     };
   }
 
-  if (normAction.includes("SERVER_BACKFILL_REDIS_CACHE")) {
-    return {
-      text: `${flow} | Server writes Key "${frame.lookupKey || "N/A"}" to Redis${payloadStr}`,
-      type: "success",
-      latencyMs: 2,
-    };
-  }
-
   // 4. Database Operations
   if (normAction.includes("DB_READ") || normAction.includes("READ_RECORD")) {
     return {
@@ -4009,57 +4001,6 @@ connect s1 -> db1
               }),
             );
 
-            const lookupKey = String(reqItem.lookupKey || "");
-            const redisMissIndex = runFrames.findIndex(
-              (frame) => frame.action === "REDIS_CACHE_MISS",
-            );
-            const postgresHitIndex = runFrames.findIndex(
-              (frame) => frame.action === "POSTGRES_QUERY_HIT",
-            );
-            const redisMissFrame = runFrames[redisMissIndex];
-            const postgresHitFrame = runFrames[postgresHitIndex];
-            if (
-              (reqItem.method || clientConfig.method || "GET") === "GET" &&
-              lookupKey &&
-              redisMissIndex >= 0 &&
-              postgresHitIndex > redisMissIndex &&
-              redisMissFrame.to === postgresHitFrame.to
-            ) {
-              const redisInstance = registry.getInstance(
-                redisMissFrame.from,
-              ) as RedisModel;
-              const postgresInstance = registry.getInstance(
-                postgresHitFrame.from,
-              ) as PostgresModel;
-              const postgresConfig = activeConfigs[postgresHitFrame.from] || {};
-              const databaseValue = postgresInstance?.getRecord(
-                postgresConfig.table || "users",
-                lookupKey,
-              );
-
-              if (redisInstance && databaseValue !== null && databaseValue !== undefined) {
-                redisInstance.addData(lookupKey, databaseValue);
-                runFrames.splice(postgresHitIndex + 1, 0, {
-                  ...postgresHitFrame,
-                  from: postgresHitFrame.to,
-                  to: redisMissFrame.from,
-                  timestamp: postgresHitFrame.timestamp + 0.5,
-                  action: "SERVER_BACKFILL_REDIS_CACHE",
-                  lookupKey,
-                  redisKeysSnapshot: Array.from(redisInstance.data.keys()).map(
-                    String,
-                  ),
-                  redisDataSnapshot: Array.from(
-                    redisInstance.data.entries(),
-                  ).map(([key, value]) => ({
-                    key: String(key),
-                    val: String(value),
-                  })),
-                  payloadSummary: `Cache-aside backfill: key "${lookupKey}" populated from PostgreSQL`,
-                });
-              }
-            }
-
             allFrames.push({
               runIndex: i,
               frames: runFrames,
@@ -4680,31 +4621,6 @@ connect s1 -> db1
     }
     return acc;
   }, [frameGroups, frameIndex]);
-
-  const redisRuntimeStores = useMemo(() => {
-    const stores: Record<string, Array<{ key: string; val: string }>> = {};
-    for (const node of nodes) {
-      if (node.data.type !== "redis") continue;
-      const configuredData = nodeConfigs[node.id]?.data;
-      stores[node.id] = Array.isArray(configuredData)
-        ? configuredData.map((item: any) => ({
-            key: String(item.key ?? ""),
-            val: String(item.val ?? item.value ?? ""),
-          }))
-        : [];
-    }
-
-    for (const frame of accumulatedFrames) {
-      if (
-        frame.action === "SERVER_BACKFILL_REDIS_CACHE" &&
-        Array.isArray(frame.redisDataSnapshot)
-      ) {
-        stores[frame.to] = frame.redisDataSnapshot;
-      }
-    }
-
-    return stores;
-  }, [nodes, nodeConfigs, accumulatedFrames]);
 
   // System Metrics Hook to analyze simulation health in real-time
   const systemMetrics = useMemo(() => {
@@ -7973,39 +7889,6 @@ connect s1 -> db1
                                   >
                                     ×
                                   </button>
-                                </div>
-                              ),
-                            )}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="space-y-1.5 rounded-lg border border-amber-500/20 bg-amber-500/5 p-2">
-                        <p className="text-[9px] uppercase font-bold tracking-widest text-amber-400">
-                          Live Simulation Cache
-                        </p>
-                        <p className="text-[9px] text-[color:var(--foreground)]/50">
-                          Updates as the timeline reaches cache writes.
-                        </p>
-                        {(redisRuntimeStores[selectedNode.id] ?? []).length ===
-                        0 ? (
-                          <p className="text-xs italic text-[color:var(--foreground)]/50">
-                            No keys in the live cache.
-                          </p>
-                        ) : (
-                          <div className="space-y-1">
-                            {redisRuntimeStores[selectedNode.id].map(
-                              (item, idx) => (
-                                <div
-                                  key={`${item.key}-${idx}`}
-                                  className="grid grid-cols-2 gap-2 text-[10px] font-mono"
-                                >
-                                  <span className="truncate text-amber-300">
-                                    {item.key}
-                                  </span>
-                                  <span className="truncate text-[color:var(--foreground)]/70">
-                                    {item.val}
-                                  </span>
                                 </div>
                               ),
                             )}

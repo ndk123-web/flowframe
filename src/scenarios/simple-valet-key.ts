@@ -86,7 +86,7 @@ function createSimpleValetKeySimulationBundle(
     // Client requests config
     const clientRequests = clientConfig?.requests || [
       { fileName: "avatar-1.png", targetBucket: "media-uploads" },
-      { fileName: "invoice-2026.pdf", targetBucket: "media-uploads" },
+      { fileName: "invoice-2027.pdf", targetBucket: "media-uploads" },
       { fileName: "portfolio-banner.jpg", targetBucket: "media-uploads" }
     ];
 

@@ -1,6 +1,6 @@
 # Radix UI → Base UI props mapping: progress, scroll-area, separator, avatar, toast, form
 
-Sources: radix-ui/website `data/primitives/docs/components/*.mdx` (full inline prop tables) and base-ui.com `/react/components/{progress,scroll-area,separator,avatar,toast,form,field,fieldset}.md` (fetched 2026-07-02, `@base-ui/react`, formerly `@base-ui-components/react`).
+Sources: radix-ui/website `data/primitives/docs/components/*.mdx` (full inline prop tables) and base-ui.com `/react/components/{progress,scroll-area,separator,avatar,toast,form,field,fieldset}.md` (fetched 2027-07-02, `@base-ui/react`, formerly `@base-ui-components/react`).
 
 Universal conventions (apply to every part below, not repeated per table):
 

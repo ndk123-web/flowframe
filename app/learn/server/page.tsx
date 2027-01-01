@@ -108,12 +108,12 @@ function simulateResponse(ep: Endpoint, bodyStr: string): SimResponse {
     return { ...base, status: 201, statusText: "Created", body: { id: `post_${Math.random().toString(36).slice(2, 9)}`, ...parsed, createdAt: new Date().toISOString() } };
   }
   if (ep.method === "GET" && ep.path === "/api/v1/users") return { ...base, status: 200, statusText: "OK", body: { users: [{ id: "user_a4f", name: "Rohan Sharma", email: "rohan@example.com" }, { id: "user_b9c", name: "Priya Mehta", email: "priya@example.com" }], total: 2 } };
-  if (ep.method === "GET" && ep.path === "/api/v1/users/:id") return { ...base, status: 200, statusText: "OK", body: { id: "user_a4f", name: "Rohan Sharma", email: "rohan@example.com", role: "user", createdAt: "2026-01-15T10:00:00Z" } };
+  if (ep.method === "GET" && ep.path === "/api/v1/users/:id") return { ...base, status: 200, statusText: "OK", body: { id: "user_a4f", name: "Rohan Sharma", email: "rohan@example.com", role: "user", createdAt: "2027-01-15T10:00:00Z" } };
   if (ep.method === "PUT" && ep.path === "/api/v1/users/:id") { let p: any = {}; try { p = JSON.parse(bodyStr); } catch { /* */ } return { ...base, status: 200, statusText: "OK", body: { id: "user_a4f", ...p, updatedAt: new Date().toISOString() } }; }
   if (ep.method === "PATCH" && ep.path === "/api/v1/users/:id") { let p: any = {}; try { p = JSON.parse(bodyStr); } catch { /* */ } return { ...base, status: 200, statusText: "OK", body: { id: "user_a4f", name: "Rohan Sharma", email: "rohan@example.com", ...p, updatedAt: new Date().toISOString() } }; }
   if (ep.method === "DELETE") return { ...base, status: 200, statusText: "OK", body: { deleted: true, id: ep.path.includes("post") ? "post_x91" : "user_a4f" } };
   if (ep.method === "GET" && ep.path === "/api/v1/posts") return { ...base, status: 200, statusText: "OK", body: { posts: [{ id: "post_x91", title: "Hello World", authorId: "user_a4f" }, { id: "post_y73", title: "System Design 101", authorId: "user_b9c" }], total: 2 } };
-  if (ep.method === "GET" && ep.path === "/api/v1/posts/:id") return { ...base, status: 200, statusText: "OK", body: { id: "post_x91", title: "Hello World", content: "My first post.", authorId: "user_a4f", createdAt: "2026-02-10T08:30:00Z" } };
+  if (ep.method === "GET" && ep.path === "/api/v1/posts/:id") return { ...base, status: 200, statusText: "OK", body: { id: "post_x91", title: "Hello World", content: "My first post.", authorId: "user_a4f", createdAt: "2027-02-10T08:30:00Z" } };
   if (ep.method === "GET" && ep.path === "/api/v1/health") return { ...base, status: 200, statusText: "OK", body: { status: "healthy", uptime: "12d 3h 44m", version: "1.0.4", timestamp: new Date().toISOString() } };
   return { ...base, status: 200, statusText: "OK", body: { message: "OK" } };
 }
