@@ -12,7 +12,7 @@ export const DEFAULT_OG_IMAGE = "/app-1.png";
  * Stable content modification date for sitemap generation.
  * Update this when shipping meaningful content/page updates rather than using new Date().
  */
-export const SITE_LAST_MODIFIED = new Date("2026-12-09T00:00:00.000Z");
+export const SITE_LAST_MODIFIED = new Date("2027-12-09T00:00:00.000Z");
 
 export const CORE_KEYWORDS = [
   "system design simulator",

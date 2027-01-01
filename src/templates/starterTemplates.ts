@@ -39,7 +39,7 @@ export const STARTER_TEMPLATES: StarterTemplateDefinition[] = [
     id: "simple-cache",
     title: "Cache-Aside Pattern",
     category: "Data Caching",
-    desc: "Redis in-memory caching with PostgreSQL fallback and automatic backfilling.",
+    desc: "Redis in-memory caching with PostgreSQL fallback.",
     icon: FiDatabase,
     nodeCount: 4,
     components: ["Client", "API Server", "Redis Cache", "PostgreSQL DB"],

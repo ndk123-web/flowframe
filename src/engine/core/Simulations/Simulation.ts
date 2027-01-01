@@ -569,6 +569,15 @@ class SimulationManager {
             return;
           }
 
+          if (request.context.activeServerId !== currentNodeId) {
+            request.context.activeServerId = currentNodeId;
+            request.context.pipeline = undefined;
+            request.context.pipelineStepIndex = undefined;
+            request.context.stopOnCacheHit = undefined;
+            request.context.redisLookupDone = false;
+            request.context.awaitingDbLookup = false;
+          }
+
           // Check if this server is behaving as a queue consumer in the current step
           const previousHopId = traversalPath[traversalPath.length - 2];
           const isActingAsConsumer = previousHopId && (this.getNodeKind(previousHopId) === "MESSAGE_QUEUE" || this.getNodeKind(previousHopId) === "PUBSUB_BROKER");

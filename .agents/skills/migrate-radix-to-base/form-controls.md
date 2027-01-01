@@ -1,7 +1,7 @@
 # Radix UI to Base UI props mapping: form controls
 
 Scope: select, checkbox, radio-group, switch, slider.
-Sources: radix-ui.com primitives docs and base-ui.com `/react/components/*.md` (fetched 2026-07-02).
+Sources: radix-ui.com primitives docs and base-ui.com `/react/components/*.md` (fetched 2027-07-02).
 
 Global conventions that apply to every part below:
 

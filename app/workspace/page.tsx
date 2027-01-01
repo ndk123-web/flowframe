@@ -2524,6 +2524,20 @@ function countArchitectureNodes(nodeList: Array<{ type?: string | null }>): numb
   return nodeList.filter((node) => node.type !== "shapeNode").length;
 }
 
+function serializeDiagramState(
+  nodes: Node[],
+  edges: Edge[],
+  configs: Record<string, any>,
+) {
+  return JSON.stringify(
+    { nodes, edges, configs },
+    (key, value) =>
+      ["selected", "dragging", "measured", "resizing"].includes(key)
+        ? undefined
+        : value,
+  );
+}
+
 // The actual workspace content — extracted so useReactFlow() hook works
 function WorkspaceInner({
   workspaceId,
@@ -2663,6 +2677,37 @@ function WorkspaceInner({
 
   // Node Configurations State
   const [nodeConfigs, setNodeConfigs] = useState<Record<string, any>>({});
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const savedDiagramSnapshotRef = useRef<string | null>(null);
+  const currentDiagramSnapshot = serializeDiagramState(
+    nodes,
+    edges,
+    nodeConfigs,
+  );
+  const currentDiagramSnapshotRef = useRef(currentDiagramSnapshot);
+  currentDiagramSnapshotRef.current = currentDiagramSnapshot;
+
+  useEffect(() => {
+    if (isLoadingDiagram) return;
+    if (savedDiagramSnapshotRef.current === null) {
+      savedDiagramSnapshotRef.current = currentDiagramSnapshot;
+      return;
+    }
+    setHasUnsavedChanges(
+      currentDiagramSnapshot !== savedDiagramSnapshotRef.current,
+    );
+  }, [currentDiagramSnapshot, isLoadingDiagram]);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [hasUnsavedChanges]);
+
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [inspectorWidth, setInspectorWidth] = useState<number>(380);
   const [isResizingInspector, setIsResizingInspector] = useState<boolean>(false);
@@ -2696,8 +2741,9 @@ function WorkspaceInner({
     [inspectorWidth],
   );
 
-  const handleSaveDiagramToBackend = async () => {
-    if (!workspaceId || !diagramId || !token) return;
+  const handleSaveDiagramToBackend = useCallback(async (): Promise<boolean> => {
+    if (!workspaceId || !diagramId || !token) return false;
+    const snapshot = serializeDiagramState(nodes, edges, nodeConfigs);
     try {
       setIsSaving(true);
       await updateDiagram(
@@ -2710,13 +2756,45 @@ function WorkspaceInner({
         },
         token,
       );
+      savedDiagramSnapshotRef.current = snapshot;
+      setHasUnsavedChanges(
+        currentDiagramSnapshotRef.current !== snapshot,
+      );
       setSuccessToast("Diagram saved to MongoDB successfully!");
+      return true;
     } catch (err: any) {
       setValidationWarning(err.message || "Failed to save diagram");
+      return false;
     } finally {
       setIsSaving(false);
     }
-  };
+  }, [workspaceId, diagramId, token, nodes, edges, nodeConfigs]);
+
+  const confirmWorkspaceNavigation = useCallback(async () => {
+    if (!hasUnsavedChanges) return true;
+
+    if (!workspaceId || !diagramId || !token) {
+      return window.confirm(
+        "You have unsaved changes in this canvas. Leave this page and discard them?",
+      );
+    }
+
+    if (
+      !window.confirm(
+        "You have unsaved changes. Save the diagram before leaving? Choose Cancel to stay on this page.",
+      )
+    ) {
+      return false;
+    }
+
+    return handleSaveDiagramToBackend();
+  }, [
+    hasUnsavedChanges,
+    workspaceId,
+    diagramId,
+    token,
+    handleSaveDiagramToBackend,
+  ]);
 
   // Keyboard shortcut Ctrl+S (Save) and Ctrl+I (Toggle Relay Assistant)
   useEffect(() => {
@@ -2731,7 +2809,7 @@ function WorkspaceInner({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [workspaceId, diagramId, token, nodes, edges, nodeConfigs]);
+  }, [handleSaveDiagramToBackend]);
 
   // Playback Simulation States
   const [isPlaying, setIsPlaying] = useState(false);
@@ -3951,7 +4029,7 @@ connect s1 -> db1
         }
       }, 10);
     },
-    [nodes, nodeConfigs, edges, executionMode],
+    [nodes, nodeConfigs, edges, executionMode, parallelResponse],
   );
 
   // Compile & Execute DSL script from Monaco Editor
@@ -3968,6 +4046,54 @@ connect s1 -> db1
       }
 
       if (!enforceNodeLimit(countArchitectureNodes(output.nodes))) return;
+
+      const currentArchitecture = JSON.stringify({
+        nodes: nodes
+          .map((node) => ({
+            id: node.id,
+            type: node.type,
+            data: node.data,
+            position: node.position,
+          }))
+          .sort((a, b) => a.id.localeCompare(b.id)),
+        edges: edges
+          .map((edge) => ({
+            id: edge.id,
+            source: edge.source,
+            target: edge.target,
+          }))
+          .sort((a, b) => a.id.localeCompare(b.id)),
+      });
+      const compiledArchitecture = JSON.stringify({
+        nodes: output.nodes
+          .map((node: Node) => ({
+            id: node.id,
+            type: node.type,
+            data: node.data,
+            position: node.position,
+          }))
+          .sort((a: { id: string }, b: { id: string }) =>
+            a.id.localeCompare(b.id),
+          ),
+        edges: output.edges
+          .map((edge: Edge) => ({
+            id: edge.id,
+            source: edge.source,
+            target: edge.target,
+          }))
+          .sort((a: { id: string }, b: { id: string }) =>
+            a.id.localeCompare(b.id),
+          ),
+      });
+      if (
+        nodes.length > 0 &&
+        currentArchitecture !== compiledArchitecture &&
+        !window.confirm(
+          "Compiling this DSL will replace the current canvas nodes and connections. Continue?",
+        )
+      ) {
+        return;
+      }
 
       setNodes(output.nodes);
       setEdges(output.edges);
@@ -3989,7 +4115,16 @@ connect s1 -> db1
     } catch (err: any) {
       setValidationWarning(`DSL Compilation Error: ${err.message || err}`);
     }
-  }, [dslCode, setNodes, setEdges, setNodeConfigs, handleStartSimulation, enforceNodeLimit]);
+  }, [
+    dslCode,
+    nodes,
+    edges,
+    setNodes,
+    setEdges,
+    setNodeConfigs,
+    handleStartSimulation,
+    enforceNodeLimit,
+  ]);
 
   // Register custom .flow language, syntax highlighter, autocompletion & bracket pairs for Monaco Editor
   const handleEditorWillMount = useCallback((monaco: any) => {
@@ -5030,6 +5165,7 @@ connect s1 -> db1
       <SiteHeader
         theme={theme}
         onToggleTheme={toggleTheme}
+        onBeforeNavigate={confirmWorkspaceNavigation}
         showHomeLink
         badgeText="Interactive Sandbox Workspace"
         hideSandboxLink={true}

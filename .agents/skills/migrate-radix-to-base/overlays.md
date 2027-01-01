@@ -2,7 +2,7 @@
 
 Components covered: dialog, alert-dialog, popover, tooltip, hover-card (Base UI: preview-card).
 
-Sources: radix-ui.com primitives docs (fetched 2026-07-02) and base-ui.com `/react/components/*.md` endpoints (fetched 2026-07-02).
+Sources: radix-ui.com primitives docs (fetched 2027-07-02) and base-ui.com `/react/components/*.md` endpoints (fetched 2027-07-02).
 
 Global conventions that apply to every component below:
 

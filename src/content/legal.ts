@@ -1,6 +1,6 @@
 export const TERMS_OF_SERVICE = `# Terms of Service
 
-**Last Updated:** December 2026
+**Last Updated:** December 2027
 
 Welcome to FlowFrame ("we," "our," or "us"). By accessing or using FlowFrame (the "Service"), you agree to be bound by these Terms of Service. If you do not agree, please do not use the Service.
 
@@ -60,7 +60,7 @@ For questions about these Terms, contact us at [navnathkadam566@gmail.com](mailt
 
 export const PRIVACY_POLICY = `# Privacy Policy
 
-**Last Updated:** December 2026
+**Last Updated:** December 2027
 
 This Privacy Policy explains how FlowFrame ("we," "us") collects, uses, and protects your information when you use the Service.
 
@@ -139,7 +139,7 @@ For privacy questions or requests, contact us at [navnathkadam566@gmail.com](mai
 
 export const REFUND_POLICY = `# Refund Policy
 
-**Last Updated:** December 2026
+**Last Updated:** December 2027
 
 This Refund Policy explains the terms under which payments for FlowFrame Pro may be refunded. By subscribing to a paid plan, you agree to this policy.
 
