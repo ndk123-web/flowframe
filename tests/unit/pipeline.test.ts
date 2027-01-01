@@ -479,7 +479,8 @@ describe("Dynamic Endpoint Pipelines", () => {
         acceptedEndpoints: [
           {
             endpoint: "/api/v1/posts",
-            allowedMethod: ["GET"]
+            allowedMethod: ["GET"],
+            pipeline: ["backend"]
           }
         ]
       }
@@ -516,9 +517,9 @@ describe("Dynamic Endpoint Pipelines", () => {
 
     const backendRedisMiss = simResult.simulationFrames.find(
       (frame) =>
-        frame.from === "backend" &&
-        frame.to === "r1" &&
-        frame.action.includes("MISS")
+        frame.from === "r1" &&
+        frame.to === "backend" &&
+        frame.action === "REDIS_CACHE_MISS"
     );
     const backendPostgresHop = simResult.simulationFrames.find(
       (frame) => frame.from === "backend" && frame.to === "db1"
